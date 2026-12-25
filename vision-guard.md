@@ -40,21 +40,25 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 ---
 
 ## Step 0 — Setup  [REQUIRED]
-- [ ] Create repo structure above, requirements.txt with pinned versions, seed utility, config loader.
-- [ ] Define one model interface: predict(image) -> {score, label, heatmap} used by every model.
+- [x] Create repo structure above, requirements.txt with pinned versions, seed utility, config loader.
+- [x] Define one model interface: predict(image) -> {score, label, heatmap} used by every model.
 - Done when: pip install -r requirements.txt works and a dummy model runs through the interface.
 
 ## Step 1 — Data  [REQUIRED]
-- [ ] Download VisA; start with one PCB subset (pcb1).
-- [ ] Inventory images, labels, masks; remove corrupt files.
-- [ ] Report counts by category, defect type and split → reports/data_inventory.md.
-- [ ] Stratified train/val/test split, no near-duplicate leakage (perceptual-hash check across
+- [x] Download VisA; start with one PCB subset (pcb1).
+- [x] Inventory images, labels, masks; remove corrupt files.
+- [x] Report counts by category, defect type and split → reports/data_inventory.md.
+- [x] Stratified train/val/test split, no near-duplicate leakage (perceptual-hash check across
       splits); save image IDs to splits/*.txt.
-- [ ] Data-scarcity protocol (needed for the research question): nested subsets of TRAIN defect
+- [x] Data-scarcity protocol (needed for the research question): nested subsets of TRAIN defect
       images at 25% / 50% / 100%, saved to splits/train_defect_{25,50,100}.txt. Normals unchanged.
-- [ ] Provenance log: source URL, license, resolution, preprocessing, seeds → reports/provenance.md.
-- [ ] License audit of dataset, pretrained weights and libraries → reports/licenses.md.
+- [x] Provenance log: source URL, license, resolution, preprocessing, seeds → reports/provenance.md.
+- [x] License audit of dataset, pretrained weights and libraries → reports/licenses.md.
 - Done when: split files exist, counts are reported, no ID appears in two splits.
+- Finding: global image similarity cannot detect re-shot boards (same design, fixed pose). Rule used:
+  adjacent capture order + top-1% thumbnail similarity → same split. Documented in data_inventory.md.
+- Finding: ImageNet-pretrained weights are an open licence question for commercial use → keep the
+  from-scratch CNN in the comparison as the licence-clean option; mention in model card + risk register.
 
 ## Step 2 — Phase 1: Baselines + transfer learning  [REQUIRED]
 - [ ] Preprocessing: fixed resolution + color normalization, saved as configs/preprocess.yaml.
