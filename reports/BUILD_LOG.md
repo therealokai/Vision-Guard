@@ -362,3 +362,24 @@ The model, preprocessing, threshold, temperature and REFER band are all read fro
    `VG_MODEL_VERSION=${VG_MODEL_VERSION:-robust_v1}`.
 3. **The Docker build copied every Phase 4 result folder.** It now copies only the validation scores the monitoring
    page needs.
+
+---
+## Step 8 (bonus) — the key experiments on pcb2, pcb3, pcb4
+
+**What we did.** We ran the same code and settings on three more VisA boards:
+- Phase 1 baseline (3 seeds);
+- Phase 2 at 25% of defects (G0 / G1 / G2, 3 seeds, one GAN per board);
+- the pre-registered adversarial training (1 seed);
+- PGD attacks.
+
+The hypothesis was written before any pcb2–4 result was seen.
+
+**Results.** The pcb1 story replicates:
+- the baseline reaches PR-AUC 0.99+ on every board;
+- GAN data ≈ ordinary augmentation;
+- one grey level of perturbation breaks every baseline;
+- the pre-registered adversarial-training recipe fails on every board.
+
+The recipe that worked on pcb1 (P4+GAN) was not tried on the other boards, because of compute. This is stated as an open question.
+
+**Read more.** `reports/extra_subsets.md`.

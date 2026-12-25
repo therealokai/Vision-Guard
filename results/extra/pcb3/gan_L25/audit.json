@@ -1,0 +1,20 @@
+{
+  "n_generated": 2000,
+  "pass_mask_check": 1986,
+  "pass_memorization_check": 2000,
+  "pass_duplicate_check": 319,
+  "kept": 319,
+  "memorization_threshold": 0.15356571972370148,
+  "real_to_real_nn_median": 0.3326375186443329,
+  "fake_to_real_nn_median": 0.3027251362800598,
+  "diversity_real": 0.5322915315628052,
+  "diversity_fake": 0.38182881474494934,
+  "level": 25,
+  "n_real_defect_images": 15,
+  "n_real_patches": 37,
+  "gan_train_time_s": 234.40324956800032,
+  "final_d_real": 0.47925347089767456,
+  "final_d_fake": 0.46790391206741333,
+  "n_composited": 30,
+  "alignment_median_response": 0.5072124906453408
+}

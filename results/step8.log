@@ -1,0 +1,33 @@
+pcb2 phase1 done
+{"n_generated": 2000, "pass_mask_check": 1997, "pass_memorization_check": 2000, "pass_duplicate_check": 410, "kept": 410, "memorization_threshold": 0.11197157949209213, "real_to_real_nn_median": 0.2770855724811554, "fake_to_real_nn_median": 0.2824240028858185, "diversity_real": 0.53184974193573, "diversity_fake": 0.34411245584487915, "level": 25, "n_real_defect_images": 14, "n_real_patches": 44, "gan_train_time_s": 264.2698631930034, "final_d_real": 0.5354867577552795, "final_d_fake": 0.551006555557251, "n_composited": 28, "alignment_median_response": 0.648583260882232}
+pcb2 phase2 done
+pcb2 phase4 done
+loading 225 full-resolution validation images
+P1_s0 white-box done, 106s
+P1_s1 white-box done, 214s
+P1_s2 white-box done, 321s
+P4_s0 white-box done, 426s
+saved 4500 rows
+pcb2 attacks done
+pcb3 phase1 done
+{"n_generated": 2000, "pass_mask_check": 1986, "pass_memorization_check": 2000, "pass_duplicate_check": 319, "kept": 319, "memorization_threshold": 0.15356571972370148, "real_to_real_nn_median": 0.3326375186443329, "fake_to_real_nn_median": 0.3027251362800598, "diversity_real": 0.5322915315628052, "diversity_fake": 0.38182881474494934, "level": 25, "n_real_defect_images": 15, "n_real_patches": 37, "gan_train_time_s": 234.40324956800032, "final_d_real": 0.47925347089767456, "final_d_fake": 0.46790391206741333, "n_composited": 30, "alignment_median_response": 0.5072124906453408}
+pcb3 phase2 done
+pcb3 phase4 done
+loading 220 full-resolution validation images
+P1_s0 white-box done, 103s
+P1_s1 white-box done, 206s
+P1_s2 white-box done, 308s
+P4_s0 white-box done, 410s
+saved 4400 rows
+pcb3 attacks done
+pcb4 phase1 done
+{"n_generated": 2000, "pass_mask_check": 1997, "pass_memorization_check": 2000, "pass_duplicate_check": 222, "kept": 222, "memorization_threshold": 0.1869700402021408, "real_to_real_nn_median": 0.3224787414073944, "fake_to_real_nn_median": 0.3033064007759094, "diversity_real": 0.535206139087677, "diversity_fake": 0.4151342511177063, "level": 25, "n_real_defect_images": 15, "n_real_patches": 28, "gan_train_time_s": 234.66164246800327, "final_d_real": 0.5260168313980103, "final_d_fake": 0.5219473242759705, "n_composited": 30, "alignment_median_response": 0.5365576598948489}
+pcb4 phase2 done
+pcb4 phase4 done
+loading 221 full-resolution validation images
+P1_s0 white-box done, 103s
+P1_s1 white-box done, 206s
+P1_s2 white-box done, 308s
+P4_s0 white-box done, 409s
+saved 4420 rows
+pcb4 attacks done

@@ -1,0 +1,11 @@
+experiment: extra/pcb4/phase2
+name: G0_L25
+subset: pcb4
+arch: r18_full
+train_defect_ids: splits/pcb4_train_defect_25.txt
+aug: none
+epochs: 30
+batch_size: 16
+lr: 0.0001
+weight_decay: 0.0001
+seed: 0

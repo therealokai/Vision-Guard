@@ -172,7 +172,7 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
       the negative result.
 
 ## Step 8 — Extra data  [BONUS]
-- [ ] Repeat key experiments on all four VisA PCB subsets.
+- [x] Repeat key experiments on all four VisA PCB subsets.
 
 ## Step 9 — Final evaluation  [REQUIRED]
 - [ ] Run every final model ONCE on the untouched test set.

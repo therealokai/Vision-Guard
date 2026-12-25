@@ -1,0 +1,12 @@
+experiment: extra/pcb2/phase2
+name: G2_L25
+subset: pcb2
+arch: r18_full
+train_defect_ids: splits/pcb2_train_defect_25.txt
+aug: standard
+synthetic: data/synth/pcb2_L25.npz
+epochs: 30
+batch_size: 16
+lr: 0.0001
+weight_decay: 0.0001
+seed: 0
