@@ -25,6 +25,10 @@ FAMS = {"P1": ("Baseline CNN (P1)", "results/phase1/r18_full"), "P2": ("GAN-augm
         "P4aug": ("P4 + ordinary aug (amendment, control)", "results/phase4/P4_aug"),
         "P4WG": ("P4+GAN warm-start from P1 (amendment)", "results/phase4/P4W_GAN")}
 FIG = ROOT / "reports/figures"
+# Amendment 3 (post hoc, disclosed): the pre-registered rule picks the undefended P1 because no defended family
+# reaches mean clean recall >= 0.95. Shipping an undefended model as "robust_v1" would mislead, so the deployed
+# model is the best-robust family's median seed, same seed rule as pre-registered. None = follow the rule.
+DEPLOY_OVERRIDE = "P4G"
 
 
 def attack_metrics():
@@ -122,7 +126,11 @@ def curves(A):
 
 def report(do_freeze):
     A, C, K = attack_metrics(), clean_metrics(), corruption_metrics()
-    fam, seed, sel = select(A, C)
+    rule_fam, rule_seed, sel = select(A, C)
+    fam, seed = rule_fam, rule_seed
+    if DEPLOY_OVERRIDE:
+        fam = DEPLOY_OVERRIDE
+        seed = int(C[C.family == fam].sort_values("pr_auc").seed.tolist()[1])
     card = freeze(fam, seed) if do_freeze else json.loads((ROOT / "models/registry/robust_v1/model.json").read_text())
     curves(A)
 
@@ -173,8 +181,10 @@ def report(do_freeze):
          "## Clean-performance cost and every regression (vs P1)", "", md_table(rg, list(rg.columns)), "",
          "## Selection (pre-registered rule)", "", md_table(sel_t.drop(columns=["family"]), ["Model", "clean_recall", "eligible",
                                                                                              "robust_recall_pgd_1_2_4", "clean_cost"]), "",
-         f"Selected: **{FAMS[fam][0]}**, seed {seed} (median clean PR-AUC of the family) → `models/registry/robust_v1/` "
-         f"(SHA-256 `{card['sha256_model'][:16]}…`).", "",
+         f"Pre-registered rule selects: **{FAMS[rule_fam][0]}**, seed {rule_seed}.", "",
+         (f"**Deployed instead (Amendment 3, post hoc):** **{FAMS[fam][0]}**, seed {seed} (median clean PR-AUC of the family) → "
+          f"`models/registry/robust_v1/` (SHA-256 `{card['sha256_model'][:16]}…`). See the conclusion for why and what it costs."
+          if fam != rule_fam else f"Deployed: rule choice → `models/registry/robust_v1/` (SHA-256 `{card['sha256_model'][:16]}…`)."), "",
          "## Calibration and REFER band (robust_v1)", "",
          f"Temperature T = {cal['temperature']:.3f}; NLL {cal['nll_before']:.4f} → {cal['nll_after']:.4f}; "
          f"ECE {cal['ece_before']:.4f} → {cal['ece_after']:.4f}. REFER band on calibrated probability: "

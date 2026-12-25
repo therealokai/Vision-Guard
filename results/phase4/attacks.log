@@ -1,0 +1,19 @@
+loading 217 full-resolution validation images
+P4_s0 white-box done, 177s
+P4_s1 white-box done, 353s
+P4_s2 white-box done, 530s
+P4G_s0 white-box done, 707s
+P4G_s1 white-box done, 883s
+P4G_s2 white-box done, 1059s
+Caug_s0 white-box done, 1236s
+Caug_s1 white-box done, 1414s
+Caug_s2 white-box done, 1593s
+P4aug_s0 white-box done, 1772s
+P4aug_s1 white-box done, 1950s
+P4aug_s2 white-box done, 2130s
+P4WG_s0 white-box done, 2377s
+P4WG_s1 white-box done, 2576s
+P4WG_s2 white-box done, 2755s
+transfer from same_arch done, 2883s
+transfer from diff_arch done, 3009s
+saved 58590 rows

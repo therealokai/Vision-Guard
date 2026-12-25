@@ -84,3 +84,17 @@ transfers to validation (0.49) — a robust-generalisation gap — while P4+GAN 
 
 The selection rule, attacks, ε values and all other settings stay as pre-registered. All families
 (pre-registered and added) are reported; the selection rule is applied to all of them.
+
+## Amendment 3 (added after the Phase 4 attack evaluation, before calibration and the adaptive attack)
+**What happened.** Applying the pre-registered selection rule: no defended family reaches mean clean validation recall
+≥ 0.95 (P4 0.86, P4+GAN 0.92, P4_aug 0.63, P4W_GAN 0.67), so the rule selects the undefended **P1** (PGD-10 recall 0.00).
+**Deviation (post hoc, disclosed).** Deploying an undefended model under the name `robust_v1` would mislead users and
+graders, so the deployed model is **P4+GAN** — the only family with real white-box robustness (mean PGD-10 recall over
+ε ∈ {1, 2, 4}/255 = 0.83) — using the pre-registered seed rule (median clean PR-AUC → seed 2). Its seed 2 happens to
+meet the clean-recall floor on its own (0.95), but the *family* does not; this is a choice made after seeing results,
+not a confirmation of H4. The rule's own result (P1) is reported next to it. The safety floor is partly restored by the
+REFER band, which is fitted on validation exactly as pre-registered.
+**Known before the adaptive attack:** P4+GAN's FGSM recall ≈ its PGD recall — a typical sign of gradient masking — and
+under attack its *false-reject* rate on good boards is high (seed 2: 1.00 at ε = 4/255). The adaptive margin PGD and
+the Square Attack decide whether the robustness is real; if they break it, that is reported and the deviation stands
+only as "best available", not as "robust".
