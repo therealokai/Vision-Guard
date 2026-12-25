@@ -154,7 +154,7 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - [x] Dockerfile + docker-compose running API and dashboard.
 - [x] Test: API output equals notebook output for the same images; measure end-to-end latency
       and throughput.
-- Done when: docker compose up gives a working demo end to end.
+- Done when: docker compose up gives a working demo end to end. ✅ Verified 2026-12-25 (robust_v1; rollback demoed; Docker CPU p50 127 ms / p95 209 ms; local GPU p50 54 ms).
 
 ## Step 7 — Phase 5: Reinforcement learning  [BONUS]
 - [ ] Patch-level scoring: train or adapt the robust CNN to score tiles; build an evidence

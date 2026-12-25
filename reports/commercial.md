@@ -12,7 +12,7 @@ defensible decision with evidence and an audit trail.
 |---|---|---|
 | Repeatable decisions | Same image → same score/verdict (API = research code, tested); versioned model + thresholds | Stability across cameras, lighting, shifts |
 | Fewer missed defects at a known cost | Threshold set from an explicit cost ratio (missed defect = 5× false reject); REFER band for uncertain boards | The true cost ratio of a real customer |
-| Faster review of routine boards | ~ms model latency; only REFER/FAIL need a human | Real throughput on a line, with real image transfer |
+| Faster review of routine boards | 54 ms (GPU) / 127 ms (CPU, Docker) median per full-resolution upload; only REFER/FAIL need a human | Real throughput on a line, with real image transfer |
 | Traceability | Every inspection logged: image hash, model version, thresholds, score, verdict, reviewer feedback, downloadable report | Integration with MES / quality systems |
 | Security awareness | Bounded digital attacks measured; adversarially trained model; adaptive attack tested | Physical tampering, compromised cameras |
 
@@ -32,8 +32,15 @@ and a signed-off threshold. That package is a sellable service in itself.
 - **Small evidence base.** ~21 defective images per validation/test split; every recall figure has wide intervals.
 - **Rights.** VisA is CC BY 4.0 (commercial use with attribution), but the ImageNet-pretrained weights have
   non-commercial terms — needs legal review or a licence-clean backbone (`reports/licenses.md`).
-- **Robustness is bounded and digital only.** Whether and how much adversarial training helps, and at what clean cost,
-  is measured in `reports/phase4.md` — RESULT TO BE FILLED IN AFTER PHASE 4. Nothing is claimed about physical attacks.
+- **Robustness is bounded, one-sided and digital only.** The undefended model is fooled by a 1-grey-level change.
+  - The adversarially trained robust_v1 resists attempts to *hide* a defect: 1 of 21 defective validation boards
+    reached PASS under an adaptive attack up to ε = 8/255.
+  - Attacks can still force false rejects of good boards.
+  - About 23% of boards are referred to a human, and clean accuracy drops (PR-AUC 0.998 → 0.78 family mean).
+  - Blur makes it reject most good boards (`reports/phase4.md`).
+
+  A customer must choose between attack robustness and clean/corruption performance; we cannot offer both yet.
+  Nothing is claimed about physical attacks.
 - **Needed before a paid deployment:** customer pilot images, rights clearance, safety/quality review of the REFER
   workflow, production drift monitoring (built in as PSI on scores), and an economic case comparing the cost of
   missed defects and re-checks with the licence price.
