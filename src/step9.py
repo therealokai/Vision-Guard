@@ -60,29 +60,38 @@ def robust_decisions(subset="pcb1", split="test"):
     return pd.DataFrame(recs)
 
 
-def run():
+P4_FAMS = {"P4": "P4", "P4G": "P4_GAN", "P4aug": "P4_aug", "P4WG": "P4W_GAN"}  # attack key -> results/phase4 dir
+
+
+def run(resume=False):
+    """Runs once. --resume only continues a crashed run (lock without 'finished'): same frozen models, missing outputs only."""
     lock = OUT / "RUN_ONCE.lock"
     if lock.exists():
-        raise SystemExit(f"Test set already used ({lock.read_text().strip()}). Step 9 runs once by design.")
-    OUT.mkdir(parents=True, exist_ok=True)
-    lock.write_text(f"test evaluation started {dt.datetime.now().isoformat()}")
+        txt = lock.read_text()
+        if not resume or "finished" in txt:
+            raise SystemExit(f"Test set already used ({txt.strip()}). Step 9 runs once by design.")
+        lock.write_text(txt + f"\nresumed after crash {dt.datetime.now().isoformat()} (missing outputs only)")
+    else:
+        OUT.mkdir(parents=True, exist_ok=True)
+        lock.write_text(f"test evaluation started {dt.datetime.now().isoformat()}")
     X, y, ids, M = load("pcb1", "test")
     y = y.numpy()
-    runs = [f"results/phase1/{n}/seed{s}" for n in P1_NAMES for s in range(3)]
-    runs += [f"results/phase2/{a}_L{L}/seed{s}" for L in (25, 50, 100) for a in ("G0", "G1", "G2") for s in range(3)]
-    runs += [f"results/phase4/{n}/seed{s}" for n in ("P4", "P4_GAN", "Caug") for s in range(3)]
-    res = evaluate_runs(X, y, runs)
-    (OUT / "classifiers.json").write_text(json.dumps({"ids": ids, "y": y.tolist(), "runs": res}))
+    if not (OUT / "classifiers.json").exists():
+        runs = [f"results/phase1/{n}/seed{s}" for n in P1_NAMES for s in range(3)]
+        runs += [f"results/phase2/{a}_L{L}/seed{s}" for L in (25, 50, 100) for a in ("G0", "G1", "G2") for s in range(3)]
+        runs += [f"results/phase4/{n}/seed{s}" for n in (*P4_FAMS.values(), "Caug") for s in range(3)]
+        res = evaluate_runs(X, y, runs)
+        (OUT / "classifiers.json").write_text(json.dumps({"ids": ids, "y": y.tolist(), "runs": res}))
     # robust_v1 decision layer + calibration on test
-    d = robust_decisions()
-    d.to_csv(OUT / "robust_v1_decisions.csv", index=False)
+    if not (OUT / "robust_v1_decisions.csv").exists():
+        robust_decisions().to_csv(OUT / "robust_v1_decisions.csv", index=False)
     # attacks on test (PGD-10, quick protocol)
     from src.attacks.run import main as attack
     targets = {**{f"P1_s{s}": f"results/phase1/r18_full/seed{s}" for s in range(3)},
                **{f"P2_s{s}": f"results/phase2/G2_L100/seed{s}" for s in range(3)},
-               **{f"P4_s{s}": f"results/phase4/P4/seed{s}" for s in range(3)},
-               **{f"P4G_s{s}": f"results/phase4/P4_GAN/seed{s}" for s in range(3)}}
-    attack(targets, "results/test/attacks", subset="pcb1", quick=True, split="test")
+               **{f"{k}_s{s}": f"results/phase4/{v}/seed{s}" for k, v in P4_FAMS.items() for s in range(3)}}
+    if not (OUT / "attacks/scores.csv").exists():
+        attack(targets, "results/test/attacks", subset="pcb1", quick=True, split="test")
     # corruptions on test (shift: illumination / blur / compression / sensor noise)
     from src.attacks.run import load_model, service_scores
     from src.defense.corruptions import EVAL
@@ -152,7 +161,8 @@ def report():
     names = {"results/phase1/svm": "HOG + SVM", "results/phase1/scratch": "A scratch CNN", "results/phase1/r18_frozen": "B ResNet-18 frozen",
              "results/phase1/r50_frozen": "B ResNet-50 frozen", "results/phase1/r18_partial": "C ResNet-18 partial FT",
              "results/phase1/r18_full": "ResNet-18 full FT (P1, baseline family)", "results/phase2/G2_L100": "P2 GAN-augmented (100%)",
-             "results/phase4/P4": "P4 PGD-AT", "results/phase4/P4_GAN": "P4+GAN", "results/phase4/Caug": "C-aug"}
+             "results/phase4/P4": "P4 PGD-AT", "results/phase4/P4_GAN": "P4+GAN", "results/phase4/P4_aug": "P4_aug (amendment 2)",
+             "results/phase4/P4W_GAN": "P4W_GAN (amendment 2)", "results/phase4/Caug": "C-aug"}
     t1 = pd.DataFrame([{"Model": n, **fam(p)} for p, n in names.items()])
     t2 = pd.DataFrame([{"Level": f"{L}%", **{a: ms([runs[f"results/phase2/{a}_L{L}/seed{s}"]["pr_auc"] for s in range(3)]) for a in ("G0", "G1", "G2")}}
                        for L in (25, 50, 100)])
@@ -162,7 +172,7 @@ def report():
     pertype = d[d.y == 1].assign(t=lambda x: [l if "," not in l else "multi" for l in x.label]).groupby("t").verdict.value_counts().unstack(fill_value=0).reset_index()
     a = pd.read_csv(OUT / "attacks/scores.csv")
     att = []
-    for f in ("P1", "P2", "P4", "P4G"):
+    for f in ("P1", "P2", *P4_FAMS):
         r = {"Family": f}
         for e in (0, 1, 2, 4, 8):
             q = a[(a.family == f) & (a.y == 1) & ((a.attack == "clean") if e == 0 else ((a.attack == "pgd10") & (a.eps255 == e)))]
@@ -208,4 +218,6 @@ def report():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=["run", "report"])
-    {"run": run, "report": report}[ap.parse_args().what]()
+    ap.add_argument("--resume", action="store_true", help="continue a crashed run (never a finished one)")
+    a = ap.parse_args()
+    run(a.resume) if a.what == "run" else report()
