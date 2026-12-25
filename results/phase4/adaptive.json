@@ -1,0 +1,52 @@
+{
+  "run_dir": "results/phase4/P4_GAN/seed2",
+  "n_defective": 21,
+  "temperature": 0.2178073135047307,
+  "t_low": 0.05467026498242017,
+  "t_high": 0.07868849185768215,
+  "attacks": {
+    "clean": {
+      "PASS": 0,
+      "REFER": 10,
+      "FAIL": 11
+    },
+    "adaptive_pgd100x5_eps1": {
+      "PASS": 1,
+      "REFER": 12,
+      "FAIL": 8
+    },
+    "adaptive_pgd100x5_eps2": {
+      "PASS": 1,
+      "REFER": 14,
+      "FAIL": 6
+    },
+    "adaptive_pgd100x5_eps4": {
+      "PASS": 1,
+      "REFER": 16,
+      "FAIL": 4
+    },
+    "adaptive_pgd100x5_eps8": {
+      "PASS": 1,
+      "REFER": 18,
+      "FAIL": 2
+    },
+    "square1000_eps4": {
+      "PASS": 1,
+      "REFER": 11,
+      "FAIL": 9
+    },
+    "square1000_eps4_reference_undefended_baseline_v1": {
+      "PASS (missed)": 11,
+      "FAIL": 10
+    },
+    "square1000_eps8": {
+      "PASS": 1,
+      "REFER": 12,
+      "FAIL": 8
+    },
+    "square1000_eps8_reference_undefended_baseline_v1": {
+      "PASS (missed)": 12,
+      "FAIL": 9
+    }
+  }
+}

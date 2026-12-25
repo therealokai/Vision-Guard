@@ -1,0 +1,6 @@
+1 {'PASS': 1, 'REFER': 12, 'FAIL': 8}
+2 {'PASS': 1, 'REFER': 14, 'FAIL': 6}
+4 {'PASS': 1, 'REFER': 16, 'FAIL': 4}
+8 {'PASS': 1, 'REFER': 18, 'FAIL': 2}
+square 4 {'PASS': 1, 'REFER': 11, 'FAIL': 9} | undefended ref: {'PASS (missed)': 11, 'FAIL': 10}
+square 8 {'PASS': 1, 'REFER': 12, 'FAIL': 8} | undefended ref: {'PASS (missed)': 12, 'FAIL': 9}

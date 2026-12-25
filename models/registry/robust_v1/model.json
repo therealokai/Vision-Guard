@@ -1,0 +1,24 @@
+{
+  "version": "robust_v1",
+  "arch": "r18_full",
+  "family": "P4G",
+  "source_run": "results/phase4/P4_GAN/seed2",
+  "seed": 2,
+  "threshold": 0.349977046251297,
+  "threshold_rule": "min 5*FN + 1*FP on pcb1 validation (uncalibrated score)",
+  "temperature": 0.2178073135047307,
+  "refer_band": {
+    "t_low": 0.05467026498242017,
+    "t_high": 0.07868849185768215
+  },
+  "refer_rule": "on calibrated probability: PASS if p < t_low, FAIL if p >= t_high, else REFER; min 5*FN + 1*FP + 0.25*REFER on pcb1 validation",
+  "products": [
+    "pcb1"
+  ],
+  "pixel_scale": [
+    0,
+    1
+  ],
+  "input": "RGB image, any size; resized to 384x384 INTER_AREA",
+  "sha256_model": "29a754f535957109babe12a51ca3e006f58eb212fdad873a0a3a1dc909957d12"
+}

@@ -256,6 +256,11 @@ def model_card(card, four, cal, adv, fam):
          "about honest confidence on clean data, not about attacks.", "",
          "## Known failure modes",
          "- Larger perturbations break it (see ε = 8/255 column); robustness is bounded, not absolute.",
+         "- One-sided robustness: attacks rarely hide a defect, but they *can* force false rejects of good boards "
+         "(PGD false-reject rate ≈ 0.7 at ε = 4/255, 1.0 at 8/255) and push defective boards into REFER.",
+         "- Not corruption-robust: Gaussian blur (σ = 3 px) makes it reject almost every good board.",
+         "- About 23% of validation boards fall in the REFER band, so a human review step is required.",
+         "- Deployed by a disclosed post-hoc deviation from the pre-registered selection rule (Amendment 3, reports/phase4.md).",
          "- Clean-performance cost relative to the undefended baseline (see table).",
          "- Trained on one board type in a fixed setup: any change of product, camera, lighting or pose is out of "
          "distribution and needs new pilot data and re-validation (risk register).",

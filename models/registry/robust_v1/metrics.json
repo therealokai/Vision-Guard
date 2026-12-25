@@ -1,0 +1,46 @@
+{
+  "split": "val",
+  "best_epoch": 21,
+  "threshold": 0.349977046251297,
+  "recall": 1.0,
+  "false_accept_rate": 0.0,
+  "false_reject_rate": 0.1989795918367347,
+  "precision": 0.35,
+  "f1": 0.5185185185185185,
+  "balanced_accuracy": 0.9005102040816326,
+  "cost_per_image": 0.17972350230414746,
+  "confusion": {
+    "tp": 21,
+    "fn": 0,
+    "fp": 39,
+    "tn": 157
+  },
+  "auroc": 0.9583333333333333,
+  "pr_auc": 0.7611794638110427,
+  "ci95": {
+    "recall": [
+      1.0,
+      1.0
+    ],
+    "auroc": [
+      0.9247777188451098,
+      0.9835000519282697
+    ],
+    "pr_auc": [
+      0.5867575518393106,
+      0.8933460875508931
+    ]
+  },
+  "ops": {
+    "train_time_s": 562.019976628002,
+    "params_total": 11177025,
+    "params_trainable": 11177025,
+    "infer_ms_per_image": 1.3562943999568233,
+    "train_peak_gpu_mb": 1717.63818359375,
+    "infer_peak_gpu_mb": 423.6494140625,
+    "n_train": 783,
+    "n_train_defect": 174,
+    "n_synthetic": 116,
+    "optimizer_steps": 1260
+  }
+}
