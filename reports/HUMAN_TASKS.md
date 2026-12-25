@@ -33,6 +33,12 @@ The step-by-step explanation of everything built so far is in [`BUILD_LOG.md`](B
 - [ ] **Split choice** — we use our own 60/20/20 split, not VisA's official split (reason: the brief demands an
       untouched test set). Optionally confirm with the supervisor.
 
+- [ ] **Deployment choice (Phase 4, Amendment 3).** The pre-registered rule picked the undefended baseline; the AI
+  deployed P4+GAN as `robust_v1` instead (disclosed). robust_v1 resists defect-hiding attacks but refers ~23% of
+  boards to a human and false-rejects most good boards under blur; baseline_v1 has the best clean/corruption
+  behaviour and zero attack robustness. Decide which the product ships (rollback is one config line) and whether
+  you accept the deviation — read `reports/phase4.md` "Selection" and the conclusion.
+
 ## Later steps that need people
 
 - [ ] **Step 6 — try the product as a user**: upload images in the dashboard, use the reviewer override,

@@ -269,3 +269,58 @@ so it is not used as evidence.
 an adaptive attack), not against FGSM. Expect a clean-accuracy cost — adversarial training usually pays one.
 
 ---
+
+---
+## Step 5 — Phase 4: defense and robust retraining
+
+**What we built.** Three pre-registered model families, 3 seeds each:
+- **P4:** PGD adversarial training at 384 px.
+- **P4+GAN:** the same, plus the Phase 2 synthetic defects.
+- **C-aug:** realistic corruptions (brightness, blur, JPEG, noise) during training, with no adversarial training.
+
+Two extra families were added after P4 failed (see Problems). Each differs from a pre-registered family in exactly one factor:
+- **P4_aug:** ordinary augmentation instead of GAN data.
+- **P4W_GAN:** P4+GAN started from the trained baseline instead of from ImageNet.
+
+All 15 models were attacked exactly as in Phase 3. The chosen model was also attacked with two stronger checks:
+- an **adaptive attack** aimed at the final PASS decision;
+- a **gradient-free Square Attack**, which detects "fake" robustness caused by hidden gradients.
+
+We also measured five image corruptions, calibrated the scores, and fitted the REFER band.
+
+**Why.** The brief asks for a defense that is tested against attacks it was *not* trained on, and an honest account
+of its clean-performance cost.
+
+**Results (validation).**
+| Model | Clean recall | Clean PR-AUC | PGD recall ε=2/255 | False rejects under blur |
+|---|---|---|---|---|
+| P1 baseline | 1.00 | 0.998 | 0.00 | 1.00 |
+| P4 (pre-registered) | 0.86 | 0.69 | 0.00 | 1.00 |
+| **P4+GAN** | 0.92 | 0.78 | **0.84** | 0.96 |
+| P4_aug (control) | 0.63 | 0.58 | 0.02 | 1.00 |
+| C-aug | 1.00 | 0.997 | 0.00 | **0.08** |
+
+- **The deployed model is robust_v1 = P4+GAN seed 2.**
+  - The adaptive attack gets only 1 of 21 defective boards to PASS, even at ε = 8/255.
+  - The Square Attack also gets 1 of 21. The same attack breaks the undefended model on 11–12 of 21, so the robustness is real and not gradient masking.
+- **GAN data was the factor that made robust training work.** Ordinary augmentation (P4_aug) did not. This answers the
+  robustness half of the research question.
+- **The robustness is one-sided.** Attacks can rarely hide a defect, but they can still make the model reject good boards
+  (about 70% at ε = 4/255).
+- **Robustness has a review cost.** After calibration, 23% of validation boards fall in the REFER band and go to a human.
+- **No model is robust to both attacks and corruptions.** C-aug fixes blur and brightness but has no attack robustness.
+
+**Problems and how we handled them.**
+1. **The pre-registered P4 never learned robustness.** Loss stayed at chance. We kept the result, ran a disclosed
+   diagnostic, and added the two control families (Amendment 2).
+2. **The pre-registered selection rule picked the undefended baseline.** No defended family reaches the 0.95
+   clean-recall floor on average. We report the rule's choice. We deployed P4+GAN instead as a **disclosed post-hoc
+   deviation (Amendment 3)**, written down *before* running the adaptive attack, because shipping an undefended model
+   as "robust_v1" would mislead.
+3. **The attack script ran out of GPU memory** on the second model: 217 images were scored in one batch. Scoring is
+   now done 16 images at a time; we re-ran the attacks.
+4. **Seeds vary a lot.** For example, P4+GAN clean recall is 1.00 / 0.81 / 0.95. Every claim in `reports/phase4.md`
+   carries that spread.
+
+**Read more.** `reports/phase4.md`, `reports/model_card.md`, and the U-Net bonus in `reports/unet.md`.
+- U-Net Dice on validation is 0.45 ± 0.10. It finds solder blobs, misses bent pins and varies across seeds, so it is not used in the product.
