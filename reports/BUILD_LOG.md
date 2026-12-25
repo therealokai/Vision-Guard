@@ -7,6 +7,7 @@ per-phase reports linked from each section; this log is the story that connects 
 - Brief (source of truth): `VisionGuard_AI_MSc_Capstone_Project.pdf`
 - Task list we follow (with our additions): `vision-guard.md`
 - Every step is a separate git commit, so `git log` shows the same order as this file.
+- **What the team must do by hand:** [`HUMAN_TASKS.md`](HUMAN_TASKS.md).
 
 **How to run anything:** `source ~/miniconda3/etc/profile.d/conda.sh && conda activate okai`, then run
 the commands from the project root.
