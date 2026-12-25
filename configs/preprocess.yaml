@@ -1,0 +1,10 @@
+# Fixed preprocessing for EVERY model, attack and the service (Step 2; never change after baseline_v1).
+version: 1
+size: [384, 384]          # (H, W). Native ~1400x1070; 384 keeps small defects visible and fits 8 GB GPU.
+resize: area              # cv2.INTER_AREA (anti-aliased downscale); aspect ratio NOT preserved (~1.3 -> 1.0)
+color: RGB
+pixel_scale: [0, 1]       # uint8 / 255. Attacks, epsilon and corruptions all live on this scale.
+normalize:                # applied INSIDE the model (first layer), so the [0,1] input is the attack surface
+  mean: [0.485, 0.456, 0.406]   # ImageNet stats, used for all CNNs (scratch too) for one consistent pipeline
+  std: [0.229, 0.224, 0.225]
+mask_resize: nearest

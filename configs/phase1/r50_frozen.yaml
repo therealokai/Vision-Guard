@@ -1,0 +1,9 @@
+experiment: phase1
+name: r50_frozen
+subset: pcb1
+arch: r50_frozen
+aug: base            # random h/v flips, identical for all Phase 1 models
+epochs: 30
+batch_size: 16
+lr: 1.0e-3
+weight_decay: 1.0e-4

@@ -1,0 +1,18 @@
+svm seed0: C=10.0 recall 1.000 FRR 0.046 AUROC 0.993 PR-AUC 0.934
+configs/phase1/scratch.yaml seed0: recall 0.905 FAR 0.095 FRR 0.015 AUROC 0.992 PR-AUC 0.943 best_ep 34 95s
+configs/phase1/r18_frozen.yaml seed0: recall 0.952 FAR 0.048 FRR 0.199 AUROC 0.890 PR-AUC 0.467 best_ep 11 28s
+configs/phase1/r50_frozen.yaml seed0: recall 0.857 FAR 0.143 FRR 0.153 AUROC 0.900 PR-AUC 0.532 best_ep 2 75s
+configs/phase1/r18_partial.yaml seed0: recall 1.000 FAR 0.000 FRR 0.015 AUROC 0.999 PR-AUC 0.992 best_ep 18 35s
+configs/phase1/r18_full.yaml seed0: recall 1.000 FAR 0.000 FRR 0.000 AUROC 1.000 PR-AUC 1.000 best_ep 11 67s
+svm seed1: C=10.0 recall 1.000 FRR 0.046 AUROC 0.993 PR-AUC 0.934
+configs/phase1/scratch.yaml seed1: recall 0.952 FAR 0.048 FRR 0.015 AUROC 0.989 PR-AUC 0.957 best_ep 19 95s
+configs/phase1/r18_frozen.yaml seed1: recall 0.857 FAR 0.143 FRR 0.189 AUROC 0.862 PR-AUC 0.413 best_ep 25 28s
+configs/phase1/r50_frozen.yaml seed1: recall 0.857 FAR 0.143 FRR 0.133 AUROC 0.905 PR-AUC 0.524 best_ep 26 76s
+configs/phase1/r18_partial.yaml seed1: recall 1.000 FAR 0.000 FRR 0.015 AUROC 0.999 PR-AUC 0.992 best_ep 25 35s
+configs/phase1/r18_full.yaml seed1: recall 1.000 FAR 0.000 FRR 0.010 AUROC 1.000 PR-AUC 0.996 best_ep 22 66s
+svm seed2: C=10.0 recall 1.000 FRR 0.046 AUROC 0.993 PR-AUC 0.934
+configs/phase1/scratch.yaml seed2: recall 0.952 FAR 0.048 FRR 0.015 AUROC 0.992 PR-AUC 0.959 best_ep 25 95s
+configs/phase1/r18_frozen.yaml seed2: recall 0.952 FAR 0.048 FRR 0.184 AUROC 0.886 PR-AUC 0.432 best_ep 8 28s
+configs/phase1/r50_frozen.yaml seed2: recall 0.905 FAR 0.095 FRR 0.148 AUROC 0.909 PR-AUC 0.525 best_ep 19 75s
+configs/phase1/r18_partial.yaml seed2: recall 1.000 FAR 0.000 FRR 0.026 AUROC 0.998 PR-AUC 0.982 best_ep 19 35s
+configs/phase1/r18_full.yaml seed2: recall 1.000 FAR 0.000 FRR 0.005 AUROC 1.000 PR-AUC 0.998 best_ep 11 66s

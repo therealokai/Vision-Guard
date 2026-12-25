@@ -1,0 +1,5 @@
+experiment: phase1
+name: svm
+subset: pcb1
+features: hog128_gray + hsv_hist16   # no augmentation (flips would only duplicate HOG patterns)
+C_grid: [0.1, 1.0, 10.0, 100.0]

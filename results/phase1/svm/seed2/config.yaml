@@ -1,0 +1,10 @@
+experiment: phase1
+name: svm
+subset: pcb1
+features: hog128_gray + hsv_hist16
+C_grid:
+- 0.1
+- 1.0
+- 10.0
+- 100.0
+seed: 2

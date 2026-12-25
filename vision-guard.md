@@ -61,22 +61,25 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
   from-scratch CNN in the comparison as the licence-clean option; mention in model card + risk register.
 
 ## Step 2 — Phase 1: Baselines + transfer learning  [REQUIRED]
-- [ ] Preprocessing: fixed resolution + color normalization, saved as configs/preprocess.yaml.
-- [ ] Classical ML baseline: hand-crafted features (e.g. HOG/color histograms) + SVM or random forest.
-- [ ] Model A: small CNN trained from scratch.
-- [ ] Model B: pretrained ResNet-18 (and ResNet-50 if time) as frozen feature extractor + new head.
-- [ ] Model C: pretrained ResNet with partial fine-tuning (last block + head).
-- [ ] Same split, resolution and augmentation for all models.
-- [ ] Choose decision threshold on validation using an error-cost rule (false accept costs more than
+- [x] Preprocessing: fixed resolution + color normalization, saved as configs/preprocess.yaml.
+- [x] Classical ML baseline: hand-crafted features (e.g. HOG/color histograms) + SVM or random forest.
+- [x] Model A: small CNN trained from scratch.
+- [x] Model B: pretrained ResNet-18 (and ResNet-50 if time) as frozen feature extractor + new head.
+- [x] Model C: pretrained ResNet with partial fine-tuning (last block + head).
+- [x] Same split, resolution and augmentation for all models.
+- [x] Choose decision threshold on validation using an error-cost rule (false accept costs more than
       false reject). Write the reasoning.
-- [ ] Gallery of correct predictions and errors.
-- [ ] Comparison table (3 seeds) → reports/phase1.md.
-- [ ] Freeze the chosen baseline: checkpoint + preprocess config + threshold + metrics in
+- [x] Gallery of correct predictions and errors.
+- [x] Comparison table (3 seeds) → reports/phase1.md.
+- [x] Freeze the chosen baseline: checkpoint + preprocess config + threshold + metrics in
       models/registry/baseline_v1/. Never modify it afterwards.
-- [ ] BONUS: full fine-tuning experiment.
+- [x] BONUS: full fine-tuning experiment.
 - [ ] BONUS: U-Net segmentation head trained on VisA masks; report Dice, IoU, pixel AUROC,
       pixel precision/recall. Keep image-level and pixel-level metrics in separate tables.
 - Done when: reports/phase1.md has the full table and baseline_v1 is saved.
+- Result: baseline_v1 = ResNet-18 full FT (val recall 1.00, false-reject 0.5%). Ceiling effect at 100% data →
+  Phases 2/4 must show differences via scarcity (25/50%), corruptions, attacks and other subsets.
+- Finding: threshold must sit BETWEEN scores (midpoint rule), never on a validation score (zero margin).
 
 ## Step 3 — Phase 2: GAN augmentation  [REQUIRED]
 - [ ] Build GAN training set from TRAIN defect images only (use patches if full images are too hard).

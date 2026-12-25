@@ -1,0 +1,9 @@
+experiment: phase1
+name: r18_partial
+subset: pcb1
+arch: r18_partial
+aug: base            # random h/v flips, identical for all Phase 1 models
+epochs: 30
+batch_size: 16
+lr: 3.0e-4
+weight_decay: 1.0e-4

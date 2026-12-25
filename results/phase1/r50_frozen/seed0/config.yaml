@@ -1,0 +1,10 @@
+experiment: phase1
+name: r50_frozen
+subset: pcb1
+arch: r50_frozen
+aug: base
+epochs: 30
+batch_size: 16
+lr: 0.001
+weight_decay: 0.0001
+seed: 0

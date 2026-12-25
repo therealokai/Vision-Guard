@@ -1,0 +1,10 @@
+experiment: phase1
+name: scratch
+subset: pcb1
+arch: scratch
+aug: base
+epochs: 40
+batch_size: 16
+lr: 0.001
+weight_decay: 0.0001
+seed: 0

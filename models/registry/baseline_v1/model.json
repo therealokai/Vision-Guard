@@ -1,0 +1,17 @@
+{
+  "version": "baseline_v1",
+  "arch": "r18_full",
+  "source_run": "results/phase1/r18_full/seed2",
+  "seed": 2,
+  "threshold": 0.40895776500000003,
+  "threshold_rule": "min 5*FN + 1*FP on pcb1 validation",
+  "temperature": 1.0,
+  "products": [
+    "pcb1"
+  ],
+  "pixel_scale": [
+    0,
+    1
+  ],
+  "sha256_model": "94d6babd25324ade1ce68c5507318886c2ad83255a58ac2c7b1769d10acd5638"
+}
