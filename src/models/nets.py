@@ -28,9 +28,13 @@ def small_cnn():
     return features, nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Dropout(0.2), nn.Linear(128, 1))
 
 
-def resnet(depth, train_mode):
-    """train_mode: frozen (head only) | partial (layer4 + head) | full."""
-    m = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1) if depth == 18 else resnet50(weights=ResNet50_Weights.IMAGENET1K_V2)
+def resnet(depth, train_mode, pretrained=True):
+    """train_mode: frozen (head only) | partial (layer4 + head) | full.
+    pretrained=False when a checkpoint will be loaded anyway (no ImageNet download at service start)."""
+    if depth == 18:
+        m = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1 if pretrained else None)
+    else:
+        m = resnet50(weights=ResNet50_Weights.IMAGENET1K_V2 if pretrained else None)
     features = nn.Sequential(m.conv1, m.bn1, m.relu, m.maxpool, m.layer1, m.layer2, m.layer3, m.layer4)
     trainable = {"frozen": [], "partial": [m.layer4], "full": [features]}[train_mode]
     for p in features.parameters():
@@ -43,7 +47,7 @@ def resnet(depth, train_mode):
 
 
 class Net(nn.Module):
-    def __init__(self, arch: str):
+    def __init__(self, arch: str, pretrained: bool = True):
         super().__init__()
         self.arch = arch
         self.norm = Normalize()
@@ -51,7 +55,7 @@ class Net(nn.Module):
             self.features, self.head = small_cnn()
         else:  # e.g. r18_frozen, r50_frozen, r18_partial, r18_full
             depth, mode = arch.split("_")
-            self.features, self.head = resnet(int(depth[1:]), mode)
+            self.features, self.head = resnet(int(depth[1:]), mode, pretrained)
 
     def forward(self, x):
         return self.head(self.features(self.norm(x))).squeeze(1)

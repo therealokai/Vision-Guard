@@ -175,7 +175,7 @@ def grid(real, fake, keep, path, title):
 
 
 def build(subset, level, n_gen=2000):
-    out = ROOT / f"results/phase2/gan_L{level}"
+    out = ROOT / (f"results/phase2/gan_L{level}" if subset == "pcb1" else f"results/extra/{subset}/gan_L{level}")
     real, centres, max_area, n_imgs, src_gray = extract(subset, level)
     hist = train(real, out, iters=GAN_ITERS)
     g = G().cuda(); g.load_state_dict(torch.load(out / "generator.pt")); g.eval()

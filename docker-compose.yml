@@ -1,0 +1,23 @@
+services:
+  api:
+    build: .
+    image: visionguard:1.0
+    ports: ["8000:8000"]
+    environment:
+      VG_REVIEWER_TOKENS: "demo-reviewer:demo-token"   # change for any real use
+      # VG_MODEL_VERSION: baseline_v1                  # rollback: uncomment (or edit configs/service.yaml) and restart
+    volumes: ["audit:/app/results/service"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 12
+  dashboard:
+    image: visionguard:1.0
+    depends_on:
+      api: {condition: service_healthy}
+    command: ["streamlit", "run", "app/dashboard.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+    environment:
+      VG_API_URL: http://api:8000
+    ports: ["8501:8501"]
+volumes:
+  audit:

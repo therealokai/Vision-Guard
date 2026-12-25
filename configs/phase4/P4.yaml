@@ -1,0 +1,10 @@
+experiment: phase4
+name: P4
+subset: pcb1
+arch: r18_full
+aug: base
+epochs: 30
+batch_size: 16
+lr: 1.0e-4
+weight_decay: 1.0e-4
+adv: {eps255: 4, steps: 7, step255: 1, mix: 0.5, ramp_epochs: 5}   # PGD adversarial training (exact settings)

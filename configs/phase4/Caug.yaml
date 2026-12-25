@@ -1,0 +1,10 @@
+experiment: phase4
+name: Caug
+subset: pcb1
+arch: r18_full
+aug: base
+corrupt: true        # random realistic corruption, p=0.5 (src/defense/corruptions.py)
+epochs: 30
+batch_size: 16
+lr: 1.0e-4
+weight_decay: 1.0e-4

@@ -1,0 +1,11 @@
+data/
+.git/
+**/__pycache__/
+results/**/*.pt
+results/phase4/**/history*
+results/service/
+notebooks/
+reports/
+tests/
+*.pdf
+models/gan/

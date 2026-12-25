@@ -1,0 +1,17 @@
+experiment: diag
+name: A_warm_eps2
+subset: pcb1
+arch: r18_full
+aug: base
+epochs: 12
+batch_size: 16
+lr: 5.0e-05
+weight_decay: 0.0001
+adv:
+  eps255: 2
+  steps: 7
+  step255: 0.5
+  mix: 0.5
+  ramp_epochs: 4
+init_from: results/phase1/r18_full/seed{seed}/model.pt
+seed: 1

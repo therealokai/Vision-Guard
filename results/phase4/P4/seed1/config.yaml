@@ -1,0 +1,16 @@
+experiment: phase4
+name: P4
+subset: pcb1
+arch: r18_full
+aug: base
+epochs: 30
+batch_size: 16
+lr: 0.0001
+weight_decay: 0.0001
+adv:
+  eps255: 4
+  steps: 7
+  step255: 1
+  mix: 0.5
+  ramp_epochs: 5
+seed: 1

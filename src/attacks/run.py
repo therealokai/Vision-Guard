@@ -8,6 +8,7 @@ Attacks are crafted on full-resolution [0,1] images through Pipeline (exact diff
 then the adversarial image is rounded to uint8 and scored through the real service preprocessing
 (cv2.INTER_AREA -> model -> threshold). See reports/threat_model.md.
 """
+import argparse
 import json
 import time
 
@@ -29,12 +30,21 @@ BS = 8
 TARGETS = {**{f"P1_s{s}": f"results/phase1/r18_full/seed{s}" for s in range(3)},
            **{f"P2_s{s}": f"results/phase2/G2_L100/seed{s}" for s in range(3)}}
 SURROGATES = {"same_arch": "results/phase1/r18_full/seed0", "diff_arch": "results/phase1/scratch/seed0"}
+TARGETS_P4 = {**{f"P4_s{s}": f"results/phase4/P4/seed{s}" for s in range(3)},
+              **{f"P4G_s{s}": f"results/phase4/P4_GAN/seed{s}" for s in range(3)},
+              **{f"Caug_s{s}": f"results/phase4/Caug/seed{s}" for s in range(3)},
+              **{f"P4aug_s{s}": f"results/phase4/P4_aug/seed{s}" for s in range(3)},
+              **{f"P4WG_s{s}": f"results/phase4/P4W_GAN/seed{s}" for s in range(3)}}
+
+
+def family(target_name):
+    return target_name.rsplit("_s", 1)[0]
 
 
 def load_model(run_dir):
     run_dir = ROOT / run_dir
     cfg = yaml.safe_load((run_dir / "config.yaml").read_text())
-    net = Net(cfg["arch"]).to(DEV).eval()
+    net = Net(cfg["arch"], pretrained=False).to(DEV).eval()
     net.load_state_dict(torch.load(run_dir / "model.pt", map_location=DEV))
     for p in net.parameters():
         p.requires_grad_(False)
@@ -73,10 +83,11 @@ def service_scores(net, imgs_u8):
     return torch.sigmoid(net(x)).cpu().numpy()
 
 
-def main():
+def main(TARGETS=TARGETS, out_dir="results/phase3", subset="pcb1", quick=False, split="val"):
+    """quick=True: clean + PGD-10 only (used for the extra subsets in Step 8)."""
     set_seed(0)
-    idx = pd.read_csv(ROOT / "data/index_pcb1.csv")
-    val = set((ROOT / "splits/pcb1_val.txt").read_text().split())
+    idx = pd.read_csv(ROOT / f"data/index_{subset}.csv")
+    val = set((ROOT / f"splits/{subset}_{split}.txt").read_text().split())
     rows = idx[idx.image.isin(val)].reset_index(drop=True)
     print("loading", len(rows), "full-resolution validation images")
     imgs = [read_rgb(VISA / p) for p in rows.image]
@@ -91,7 +102,7 @@ def main():
     def record(tname, attack, eps, scores):
         thr = targets[tname][1]
         for img, y, s in zip(rows.image, rows.defect, scores):
-            out.append((tname, tname[:2], attack, eps, img, int(y), float(s), thr))
+            out.append((tname, family(tname), attack, eps, img, int(y), float(s), thr))
 
     def batches():
         for i in range(0, len(imgs), BS):
@@ -103,7 +114,8 @@ def main():
         pipe = pipes[tname]
         record(tname, "clean", 0, service_scores(net, imgs))
         for e in EPS:
-            for attack, steps in (("fgsm", None), ("pgd10", PGD_STEPS)) + ((("pgd50", 50),) if e == PGD50_EPS else ()):
+            plan = (("pgd10", PGD_STEPS),) if quick else (("fgsm", None), ("pgd10", PGD_STEPS)) + ((("pgd50", 50),) if e == PGD50_EPS else ())
+            for attack, steps in plan:
                 gen = torch.Generator().manual_seed(0)
                 sc = []
                 for i, xb, yb in batches():
@@ -114,7 +126,7 @@ def main():
         print(f"{tname} white-box done, {time.perf_counter() - t0:.0f}s", flush=True)
 
     # transfer: craft on surrogate, send unchanged to every target (except the surrogate itself)
-    for sname, sdir in SURROGATES.items():
+    for sname, sdir in ({} if quick else SURROGATES).items():
         snet, _ = load_model(sdir)
         spipe = Pipeline(snet, hw).to(DEV)
         for e in EPS:
@@ -129,14 +141,17 @@ def main():
         print(f"transfer from {sname} done, {time.perf_counter() - t0:.0f}s", flush=True)
 
     df = pd.DataFrame(out, columns=["target", "family", "attack", "eps255", "image", "y", "score", "threshold"])
-    save_run(ROOT / "results/phase3", {"targets": TARGETS, "surrogates": SURROGATES, "eps255": EPS,
+    save_run(ROOT / out_dir, {"targets": TARGETS, "surrogates": SURROGATES, "eps255": EPS,
                                        "pgd_steps": PGD_STEPS, "pgd_step_size": "eps/4", "pgd_random_start": True,
                                        "pgd50_eps255": PGD50_EPS, "norm": "Linf, full-resolution [0,1], rounded to uint8",
                                        "eval_path": "uint8 -> cv2.INTER_AREA 384 -> model -> frozen val threshold",
-                                       "split": "pcb1 val"}, {"runtime_s": time.perf_counter() - t0, "n_rows": len(df)})
-    df.to_csv(ROOT / "results/phase3/scores.csv", index=False)
+                                       "split": f"{subset} {split}", "quick": quick}, {"runtime_s": time.perf_counter() - t0, "n_rows": len(df)})
+    df.to_csv(ROOT / out_dir / "scores.csv", index=False)
     print("saved", len(df), "rows")
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--phase4", action="store_true", help="attack the Phase 4 models (P4, P4+GAN, C-aug)")
+    a = ap.parse_args()
+    main(TARGETS_P4, "results/phase4/attacks") if a.phase4 else main()

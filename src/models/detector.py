@@ -9,7 +9,7 @@ from src.models.nets import Net
 class CNNDetector(Detector):
     def __init__(self, arch: str, state_dict_path, threshold: float, temperature: float = 1.0, device=None):
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.net = Net(arch).to(self.device).eval()
+        self.net = Net(arch, pretrained=False).to(self.device).eval()
         self.net.load_state_dict(torch.load(state_dict_path, map_location=self.device))
         self.threshold, self.temperature = threshold, temperature
 
