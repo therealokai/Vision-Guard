@@ -1,0 +1,6 @@
+configs/phase4/P4_aug.yaml seed0: recall 0.381 FAR 0.619 FRR 0.026 AUROC 0.537 PR-AUC 0.415 best_ep 8 558s
+configs/phase4/P4W_GAN.yaml seed0: recall 0.238 FAR 0.762 FRR 0.000 AUROC 0.366 PR-AUC 0.298 best_ep 9 562s
+configs/phase4/P4_aug.yaml seed1: recall 0.667 FAR 0.333 FRR 0.005 AUROC 0.920 PR-AUC 0.784 best_ep 13 559s
+configs/phase4/P4W_GAN.yaml seed1: recall 0.857 FAR 0.143 FRR 0.000 AUROC 0.988 PR-AUC 0.926 best_ep 18 562s
+configs/phase4/P4_aug.yaml seed2: recall 0.905 FAR 0.095 FRR 0.168 AUROC 0.892 PR-AUC 0.535 best_ep 21 559s
+configs/phase4/P4W_GAN.yaml seed2: recall 0.905 FAR 0.095 FRR 0.000 AUROC 0.992 PR-AUC 0.950 best_ep 21 562s

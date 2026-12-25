@@ -79,8 +79,11 @@ def to_uint8(x):
 @torch.no_grad()
 def service_scores(net, imgs_u8):
     """Real service path: uint8 full-res -> cv2 INTER_AREA -> [0,1] -> model -> probability."""
-    x = torch.from_numpy(np.stack([preprocess(im) for im in imgs_u8])).permute(0, 3, 1, 2).float().div(255).to(DEV)
-    return torch.sigmoid(net(x)).cpu().numpy()
+    out = []
+    for i in range(0, len(imgs_u8), 16):  # chunked: a 217-image batch OOMs once PGD has fragmented the 8 GB GPU
+        x = torch.from_numpy(np.stack([preprocess(im) for im in imgs_u8[i:i + 16]])).permute(0, 3, 1, 2).float().div(255).to(DEV)
+        out.append(torch.sigmoid(net(x)).cpu().numpy())
+    return np.concatenate(out)
 
 
 def main(TARGETS=TARGETS, out_dir="results/phase3", subset="pcb1", quick=False, split="val"):

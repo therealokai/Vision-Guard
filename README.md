@@ -1,0 +1,101 @@
+# VisionGuard AI — robust PCB defect inspection (MSc capstone)
+
+An image of a printed circuit board goes in; a **PASS / FAIL / REFER** decision comes out, with a calibrated
+defect score, an approximate heatmap, and an audit record. The model was built in four measured stages
+(CNN + transfer learning → GAN augmentation → adversarial attacks → adversarial defense), plus two bonus
+stages (U-Net segmentation, RL tile inspection).
+
+| Read this | For |
+|---|---|
+| [`reports/FINAL_REPORT.md`](reports/FINAL_REPORT.md) | the full write-up: hypotheses, results, research question, commercial section, risks |
+| [`reports/BUILD_LOG.md`](reports/BUILD_LOG.md) | what was built in each step, why, and what went wrong |
+| [`reports/HUMAN_TASKS.md`](reports/HUMAN_TASKS.md) | what the team still has to do by hand |
+| [`reports/model_card.md`](reports/model_card.md) | the deployed model: scope, metrics, budgets, failure modes |
+| `reports/phase*.md`, `reports/final_test.md` | per-phase evidence and the one-time test-set results |
+
+## 1. Install
+
+Tested on Linux, Python 3.12, NVIDIA RTX 5060 Laptop GPU (8 GB), CUDA 13 build of PyTorch.
+
+```bash
+conda create -n okai python=3.12 -y && conda activate okai
+pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu130   # or /cpu
+pip install -r requirements.txt
+python -m pytest -q tests                      # data-dependent tests skip until step 2 is done
+```
+
+## 2. Data (VisA, CC BY 4.0)
+
+```bash
+mkdir -p data/raw/VisA && cd data/raw
+curl -L -o VisA_20220922.tar https://amazon-visual-anomaly.s3.us-west-2.amazonaws.com/VisA_20220922.tar
+sha256sum VisA_20220922.tar   # 2eb8690c803ab37de0324772964100169ec8ba1fa3f7e94291c9ca673f40f362
+tar -xf VisA_20220922.tar -C VisA pcb1 pcb2 pcb3 pcb4 LICENSE-DATASET && cd ../..
+python -m src.data.prepare --subsets pcb1 pcb2 pcb3 pcb4   # inventory + splits (committed in splits/, re-creates them identically)
+python -m src.data.cache --subsets pcb1                    # 384x384 cache used for training
+```
+
+## 3. Reproduce the experiments (GPU times on the RTX 5060)
+
+| Step | Command | Time |
+|---|---|---|
+| Phase 1 baselines | `bash scripts/run_phase1.sh && python -m src.phase1_report` | ~25 min |
+| Phase 2 GAN | `python -m src.gan.build --levels 25 50 100 && bash scripts/run_phase2.sh && python -m src.phase2_report` | ~50 min |
+| Phase 3 attacks | `python -m src.attacks.run && python -m src.phase3_report` | ~25 min |
+| Phase 4 defense | `bash scripts/run_phase4.sh && bash scripts/run_phase4_eval.sh`, then `python -m src.phase4_report select`, `python -m src.defense.evaluate calibrate <run>`, `... adaptive <run>`, `python -m src.phase4_report report --freeze` | ~4 h |
+| Bonus U-Net | `python -m src.train_unet --seed {0,1,2}; python -m src.train_unet --report` | ~20 min |
+| Bonus RL | `python -m src.rl.tiles cache && python -m src.rl.tiles train && python -m src.rl.tiles score && python -m src.rl.dqn train && python -m src.rl.dqn report` | ~1 h |
+| Bonus pcb2–4 | `python -m src.step8 run && python -m src.step8 report` | ~2 h |
+| Final test (once!) | `python -m src.step9 run && python -m src.step9 report` | ~30 min |
+
+Every run writes `results/<experiment>/<name>/seed<k>/{config.yaml, metrics.json, val_scores.csv}`;
+reports are generated from those files only. Seeds: split 0; training 0, 1, 2.
+Frozen models live in `models/registry/<version>/` (read-only, SHA-256 in `model.json`).
+
+**Latency protocol.** Model-only: batch 1, 10 warm-up runs, CUDA-synchronized, bf16 (`src/train.py:time_inference`).
+End-to-end: real HTTP uploads of full-resolution JPEGs, 5 warm-up requests excluded, p50/p95 client latency
+and throughput with 1 and 4 clients (`python -m src.service.benchmark --url ... --label ...`).
+
+## 4. Run the product
+
+**Docker (recommended):**
+
+```bash
+docker compose up --build        # API on http://localhost:8000 (docs at /docs), dashboard on http://localhost:8501
+```
+
+Demo reviewer token: `demo-token` (set in `docker-compose.yml`; change it for any real use).
+
+**Without Docker:**
+
+```bash
+VG_REVIEWER_TOKENS="alice:secret" uvicorn src.service.api:app --port 8000
+VG_API_URL=http://localhost:8000 streamlit run app/dashboard.py
+```
+
+**API in one call:**
+
+```bash
+curl -X POST localhost:8000/predict -F "file=@board.jpg;type=image/jpeg" -F product=pcb1
+# -> {image_id, score, raw_score, verdict, model_version, threshold:{t_low,t_high,raw_threshold,temperature},
+#     latency_ms, heatmap (base64 PNG), heatmap_note, uncertainty_note}
+```
+
+Other endpoints: `POST /feedback` (header `X-Reviewer-Token`), `GET /history`, `GET /report/{image_id}`
+(downloadable HTML), `GET /monitoring`, `GET /health`. Full schemas: `http://localhost:8000/docs`.
+
+**Rollback:** set `active_version` in `configs/service.yaml` (or `VG_MODEL_VERSION`) to a previous registry
+version, e.g. `baseline_v1`, and restart. The active version is shown by `/health` and stored with every
+inspection.
+
+## 5. Scope and limits (short)
+
+Validated only for VisA **pcb1** boards in the VisA camera setup. Robustness claims cover bounded *digital*
+L∞ perturbations only — nothing physical. Heatmaps are approximate. See the model card and the risk register
+in the final report.
+
+## Attribution and licences
+
+VisA dataset © Amazon, licensed **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/); images were
+resized for training. ImageNet-pretrained ResNet weights from torchvision (see `reports/licenses.md` for the
+commercial-use caveat). DeepPCB and MVTec AD were not used.
