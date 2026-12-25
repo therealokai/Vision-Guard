@@ -74,7 +74,7 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - [x] Freeze the chosen baseline: checkpoint + preprocess config + threshold + metrics in
       models/registry/baseline_v1/. Never modify it afterwards.
 - [x] BONUS: full fine-tuning experiment.
-- [ ] BONUS: U-Net segmentation head trained on VisA masks; report Dice, IoU, pixel AUROC,
+- [x] BONUS: U-Net segmentation head trained on VisA masks; report Dice, IoU, pixel AUROC,
       pixel precision/recall. Keep image-level and pixel-level metrics in separate tables.
 - Done when: reports/phase1.md has the full table and baseline_v1 is saved.
 - Result: baseline_v1 = ResNet-18 full FT (val recall 1.00, false-reject 0.5%). Ceiling effect at 100% data →

@@ -1,0 +1,16 @@
+{
+  "split": "val",
+  "best_epoch": 14,
+  "pixel_threshold": 0.95,
+  "pixel_auroc": 0.8405675630184712,
+  "dice_mean_defective": 0.3043921011757248,
+  "iou_mean_defective": 0.22485296539499144,
+  "pixel_precision": 0.06671792748565683,
+  "pixel_recall": 0.24952991925671938,
+  "image_auroc_from_max_pixel": 0.6007045675413022,
+  "ops": {
+    "train_time_s": 420.79651683499833,
+    "train_peak_gpu_mb": 1135.9716796875,
+    "params_total": 14321121
+  }
+}

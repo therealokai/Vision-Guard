@@ -1,0 +1,19 @@
+{
+  "run_dir": "results/phase4/P4_GAN/seed2",
+  "temperature": 0.2178073135047307,
+  "nll_before": 0.4591728414897508,
+  "nll_after": 0.21674570745833802,
+  "ece_before": 0.2866622936066394,
+  "ece_after": 0.0771524411939638,
+  "threshold_uncalibrated": 0.349977046251297,
+  "threshold_calibrated": 0.055064848022355055,
+  "refer_band": {
+    "cost_per_image": 0.0576036866359447,
+    "t_low": 0.05467026498242017,
+    "t_high": 0.07868849185768215,
+    "fn": 0,
+    "fp": 0,
+    "refer": 50
+  },
+  "note": "fitted on clean pcb1 validation; calibration is not an adversarial defense"
+}
