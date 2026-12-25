@@ -1,0 +1,177 @@
+# VisionGuard AI — Build To-Do (for an AI coding agent)
+
+## Context
+Build the VisionGuard AI MSc capstone: a robust PCB defect-inspection system.
+Read the attached brief (VisionGuard_AI_MSc_Capstone_Project.pdf) — it is the source of truth.
+Goal: best grade. Do every REQUIRED item, then BONUS items in the order listed.
+Work step by step. After each step, run it, check the "Done when" condition, and commit.
+
+## Global rules (apply to every step)
+- Stack: Python, PyTorch/torchvision, OpenCV, scikit-learn, FastAPI, Streamlit, Docker.
+- Dataset: VisA only for the product (CC BY 4.0). Do NOT use DeepPCB or MVTec AD in the product.
+- One fixed train/val/test split, saved to splits/. Never touch the test set until Step 9.
+- GAN fitting, augmentation, model training and adversarial training use TRAIN images only.
+- Tune and choose thresholds on VALIDATION only.
+- Every experiment: fixed seed, saved config (YAML), saved metrics (JSON) in results/<experiment>/.
+- Run every comparison with 3 seeds; report mean ± std.
+- Main metrics: defect recall, false-accept rate (defective predicted normal), precision, F1,
+  balanced accuracy, AUROC, PR-AUC, confusion matrix. Never report accuracy alone.
+- Also log: training time, parameter count, inference time per image, memory.
+- If a method does not help, report it honestly. Never fake or cherry-pick results.
+- Pixel scale is [0,1] everywhere; state normalization explicitly.
+- Before each phase, write a falsifiable hypothesis + the ablation + the fixed protocol at the top of
+  its report (reports/phaseN.md), BEFORE running it. Results go below. (Brief §11.)
+- Small validation/test sets (~20 defects per subset): report bootstrap 95% CIs next to mean ± std.
+- Never substitute adversarial or synthetic images for untouched real test data.
+- Defect class is rare (~10%): use class-weighted loss or balanced sampling, same rule for all models.
+
+## Environment (this machine)
+- GPU: RTX 5060 Laptop, 8 GB VRAM, Blackwell (sm_120) → PyTorch >= 2.7 with cu128 wheels.
+- RAM 15 GB → DataLoader num_workers <= 4, cache resized images to disk, not RAM.
+- Default input 256x256, mixed precision (AMP) for training; batch size fits 8 GB.
+- Folder is not a git repo → `git init` in Step 0.
+
+## Repo structure
+
+data/ splits/ configs/ src/{data,models,gan,attacks,defense,rl,service}/
+app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
+
+
+---
+
+## Step 0 — Setup  [REQUIRED]
+- [ ] Create repo structure above, requirements.txt with pinned versions, seed utility, config loader.
+- [ ] Define one model interface: predict(image) -> {score, label, heatmap} used by every model.
+- Done when: pip install -r requirements.txt works and a dummy model runs through the interface.
+
+## Step 1 — Data  [REQUIRED]
+- [ ] Download VisA; start with one PCB subset (pcb1).
+- [ ] Inventory images, labels, masks; remove corrupt files.
+- [ ] Report counts by category, defect type and split → reports/data_inventory.md.
+- [ ] Stratified train/val/test split, no near-duplicate leakage (perceptual-hash check across
+      splits); save image IDs to splits/*.txt.
+- [ ] Data-scarcity protocol (needed for the research question): nested subsets of TRAIN defect
+      images at 25% / 50% / 100%, saved to splits/train_defect_{25,50,100}.txt. Normals unchanged.
+- [ ] Provenance log: source URL, license, resolution, preprocessing, seeds → reports/provenance.md.
+- [ ] License audit of dataset, pretrained weights and libraries → reports/licenses.md.
+- Done when: split files exist, counts are reported, no ID appears in two splits.
+
+## Step 2 — Phase 1: Baselines + transfer learning  [REQUIRED]
+- [ ] Preprocessing: fixed resolution + color normalization, saved as configs/preprocess.yaml.
+- [ ] Classical ML baseline: hand-crafted features (e.g. HOG/color histograms) + SVM or random forest.
+- [ ] Model A: small CNN trained from scratch.
+- [ ] Model B: pretrained ResNet-18 (and ResNet-50 if time) as frozen feature extractor + new head.
+- [ ] Model C: pretrained ResNet with partial fine-tuning (last block + head).
+- [ ] Same split, resolution and augmentation for all models.
+- [ ] Choose decision threshold on validation using an error-cost rule (false accept costs more than
+      false reject). Write the reasoning.
+- [ ] Gallery of correct predictions and errors.
+- [ ] Comparison table (3 seeds) → reports/phase1.md.
+- [ ] Freeze the chosen baseline: checkpoint + preprocess config + threshold + metrics in
+      models/registry/baseline_v1/. Never modify it afterwards.
+- [ ] BONUS: full fine-tuning experiment.
+- [ ] BONUS: U-Net segmentation head trained on VisA masks; report Dice, IoU, pixel AUROC,
+      pixel precision/recall. Keep image-level and pixel-level metrics in separate tables.
+- Done when: reports/phase1.md has the full table and baseline_v1 is saved.
+
+## Step 3 — Phase 2: GAN augmentation  [REQUIRED]
+- [ ] Build GAN training set from TRAIN defect images only (use patches if full images are too hard).
+- [ ] Train DCGAN (or conditional GAN). Save generator and discriminator separately.
+- [ ] Save loss curves; check for mode collapse and memorization.
+- [ ] Generate synthetic defects; composite patches onto normal boards if needed.
+- [ ] Quality audit: sample grid for visual check (write down human accept/reject per sample),
+      diversity measure, nearest-neighbor similarity to training images (memorization threshold),
+      check composited masks/labels are valid; discard artifacts → reports/gan_quality_audit.md.
+- [ ] Train three detectors with the same architecture and compute budget:
+      G0 real only / G1 real + ordinary augmentation / G2 real + verified GAN images.
+- [ ] Run G0/G1/G2 at each data-scarcity level (25/50/100% train defects) → shows WHEN the GAN helps.
+- [ ] Evaluate all on the same real validation data; class-by-class table with 3 seeds.
+- [ ] Pick best detector on validation (not on synthetic accuracy).
+- [ ] Save generator checkpoint + provenance log + ablation table → reports/phase2.md.
+- Done when: G0/G1/G2 table exists and the conclusion (helped / didn't help) is written.
+
+## Step 4 — Phase 3: Adversarial attacks  [REQUIRED]
+- [ ] Write threat model → reports/threat_model.md: white-box vs transfer, goal (make defective look
+      normal; secondary: reject good boards), L∞ norm, epsilon in [0,1] pixels, digital only.
+- [ ] Targets: baseline_v1 AND the best Phase 2 detector (needed for the four-way table and the
+      "does GAN help robustness" question).
+- [ ] Implement FGSM and PGD attacking the FULL pipeline (preprocessing included).
+- [ ] Run both goals: defect→normal (primary, false accept) and normal→defect (secondary, false reject).
+- [ ] Run at epsilons 1/255, 2/255, 4/255, 8/255 on held-out images.
+- [ ] Transfer attack: craft on a surrogate model, test on the target.
+- [ ] Measure clean vs attacked recall and false-accept rate; plot robustness vs epsilon.
+- [ ] Gallery: original / adversarial / amplified difference.
+- [ ] Vulnerability report with failure explanations → reports/phase3.md.
+- Done when: attack code is reproducible and the robustness curve + gallery exist.
+
+## Step 5 — Phase 4: Defense  [REQUIRED]
+- [ ] Adversarial training (PGD, or FGSM if PGD too slow); write exact settings.
+- [ ] Corruption robustness: train/test with brightness, blur, JPEG, sensor noise.
+- [ ] Calibrate scores (temperature scaling) and define a REFER band for uncertain scores.
+- [ ] Hardening review: same preprocessing in training, attacks and service; pixel scale checked.
+- [ ] Test defended model against attacks it was NOT trained on + transfer attack.
+- [ ] Four-way table on clean, corrupted AND attacked data: baseline (P1), GAN (P2), defended (P4),
+      defended + GAN.
+- [ ] Reliability diagram + ECE before/after temperature scaling.
+- [ ] Report clean-performance cost and every regression.
+- [ ] Write the selection rule (recall + low false accept first, then speed, then robustness)
+      and pick the final model → models/registry/robust_v1/.
+- [ ] GRADE BOOST: adaptive attack against the defended model.
+- [ ] Model card → reports/model_card.md: supported products, failure modes, clean and attacked
+      metrics, training data provenance, attack budgets, threshold, checkpoint version.
+- Done when: four-way table, final model and model card exist.
+
+## Step 6 — Product (MVP)  [REQUIRED]
+- [ ] FastAPI POST /predict: image in → JSON {image_id, score, verdict, model_version, threshold,
+      latency_ms, heatmap}. Document request/response.
+- [ ] Input validation: file type, size, image dimensions, product profile (e.g. product=pcb1;
+      reject unsupported products instead of guessing).
+- [ ] Load model + preprocessing + threshold from models/registry/ by version; threshold is
+      product-specific. Rollback = switch the active version in one config line (demo it).
+- [ ] Verdict: PASS / FAIL / REFER using threshold and REFER band.
+- [ ] Heatmap overlay (Grad-CAM, or U-Net mask if built), clearly labelled "approximate",
+      plus an uncertainty note.
+- [ ] Audit log (SQLite): image ID, model version, threshold, timestamp, processing time, verdict,
+      reviewer feedback. No raw personal data in logs (store a SHA-256 of the image, not the file
+      name). Only authorized reviewers can override (simple reviewer token is enough).
+- [ ] Streamlit dashboard: upload → score, verdict, overlay; reviewer override button;
+      history table from the log.
+- [ ] Downloadable result report (PDF or HTML) per inspection.
+- [ ] Monitoring page: false accept/reject counts where feedback exists, latency, score drift.
+- [ ] Dockerfile + docker-compose running API and dashboard.
+- [ ] Test: API output equals notebook output for the same images; measure end-to-end latency
+      and throughput.
+- Done when: docker compose up gives a working demo end to end.
+
+## Step 7 — Phase 5: Reinforcement learning  [BONUS]
+- [ ] Patch-level scoring: train or adapt the robust CNN to score tiles; build an evidence
+      aggregator. Never feed blacked-out full images to the full-image CNN.
+- [ ] Environment: one image per episode; agent sees thumbnail + revealed-tile mask + patch scores
+      + current defect probability + remaining budget; label hidden from the policy.
+- [ ] Actions: inspect unvisited tile / PASS / FAIL / REFER; mandatory fallback when budget runs out.
+- [ ] Reward: −1 per tile, +10 correct, −100 false accept, −20 false reject, −5 refer.
+      Run a sensitivity analysis on these weights.
+- [ ] Baselines: full-image robust CNN, random tiles, fixed order, saliency-first heuristic.
+- [ ] DQN with action masking, replay buffer, target network.
+- [ ] Split episodes by image; no full-image outputs leak into the agent state; time real compute.
+- [ ] Compare at equal recall / compute cost on held-out images → reports/phase5_rl.md.
+- [ ] Decision gate: keep RL only if it lowers cost without more missed defects; otherwise report
+      the negative result.
+
+## Step 8 — Extra data  [BONUS]
+- [ ] Repeat key experiments on all four VisA PCB subsets.
+
+## Step 9 — Final evaluation  [REQUIRED]
+- [ ] Run every final model ONCE on the untouched test set.
+- [ ] Audit shifts across PCB subsets / defect types where data allows.
+
+## Step 10 — Report and delivery  [REQUIRED]
+- [ ] Final report: per phase → hypothesis, ablation, fixed protocol, results, conclusion.
+- [ ] Answer the research question: how GAN augmentation affects clean performance AND
+      adversarial robustness under data scarcity (use the 25/50/100% scarcity runs).
+- [ ] Clearly separate proposals from measured results; state hardware and latency protocol.
+- [ ] Commercial section: customer value, business model, reality check.
+- [ ] Risk register + limitations (copy and address every row of the brief's risk table).
+- [ ] Reproducibility: code, split manifests, configs, hardware, latency measurement protocol.
+- [ ] README: install, train, evaluate, run demo.
+- [ ] Slide outline + demo script; record a backup demo video.

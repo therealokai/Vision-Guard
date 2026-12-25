@@ -1,0 +1,15 @@
+# Pinned to the `okai` conda env used for all results (Python 3.12.13, CUDA 13.0 build of torch).
+# torch/torchvision: install the CUDA wheel for your GPU from https://pytorch.org
+torch==2.11.0
+torchvision==0.26.0
+numpy==2.3.5
+pandas==3.0.3
+pillow==12.3.0
+matplotlib==3.11.0
+scikit-learn==1.9.0
+PyYAML==6.0.3
+fastapi==0.136.3
+uvicorn==0.50.0
+python-multipart==0.0.32
+streamlit==1.58.0
+pytest==9.2.0
