@@ -101,18 +101,21 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - Visual review in reports/gan_visual_review.md was done by the AI assistant → a team member must confirm.
 
 ## Step 4 — Phase 3: Adversarial attacks  [REQUIRED]
-- [ ] Write threat model → reports/threat_model.md: white-box vs transfer, goal (make defective look
+- [x] Write threat model → reports/threat_model.md: white-box vs transfer, goal (make defective look
       normal; secondary: reject good boards), L∞ norm, epsilon in [0,1] pixels, digital only.
-- [ ] Targets: baseline_v1 AND the GAN-augmented detector G2_L100 (results/phase2/G2_L100; the best
+- [x] Targets: baseline_v1 AND the GAN-augmented detector G2_L100 (results/phase2/G2_L100; the best
       Phase 2 detector by validation was G0 = no GAN, so it cannot answer "does GAN help robustness").
-- [ ] Implement FGSM and PGD attacking the FULL pipeline (preprocessing included).
-- [ ] Run both goals: defect→normal (primary, false accept) and normal→defect (secondary, false reject).
-- [ ] Run at epsilons 1/255, 2/255, 4/255, 8/255 on held-out images.
-- [ ] Transfer attack: craft on a surrogate model, test on the target.
-- [ ] Measure clean vs attacked recall and false-accept rate; plot robustness vs epsilon.
-- [ ] Gallery: original / adversarial / amplified difference.
-- [ ] Vulnerability report with failure explanations → reports/phase3.md.
+- [x] Implement FGSM and PGD attacking the FULL pipeline (preprocessing included).
+- [x] Run both goals: defect→normal (primary, false accept) and normal→defect (secondary, false reject).
+- [x] Run at epsilons 1/255, 2/255, 4/255, 8/255 on held-out images.
+- [x] Transfer attack: craft on a surrogate model, test on the target.
+- [x] Measure clean vs attacked recall and false-accept rate; plot robustness vs epsilon.
+- [x] Gallery: original / adversarial / amplified difference.
+- [x] Vulnerability report with failure explanations → reports/phase3.md.
 - Done when: attack code is reproducible and the robustness curve + gallery exist.
+- Result: PGD breaks both P1 and P2 at eps=1/255 (recall 0, false-reject 1). Same-arch transfer also
+  breaks P1 → black-box threat is real. GAN gives no real robustness (only vs FGSM/transfer).
+- Phase 4 must be judged against PGD + same-arch transfer + adaptive attack, not FGSM.
 
 ## Step 5 — Phase 4: Defense  [REQUIRED]
 - [ ] Adversarial training (PGD, or FGSM if PGD too slow); write exact settings.

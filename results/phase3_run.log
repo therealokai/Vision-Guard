@@ -1,0 +1,10 @@
+loading 217 full-resolution validation images
+P1_s0 white-box done, 186s
+P1_s1 white-box done, 372s
+P1_s2 white-box done, 560s
+P2_s0 white-box done, 747s
+P2_s1 white-box done, 934s
+P2_s2 white-box done, 1119s
+transfer from same_arch done, 1215s
+transfer from diff_arch done, 1317s
+saved 22568 rows

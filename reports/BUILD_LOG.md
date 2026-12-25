@@ -213,3 +213,59 @@ because patch and location are picked independently). The visual review was done
 **Saved.** Generators + discriminators (separately) with audit and loss logs: `models/gan/pcb1_L{25,50,100}/`.
 
 ---
+## Step 4 — Phase 3: adversarial attacks
+
+**What.** Wrote the threat model, then attacked 6 models — the baseline family P1 (ResNet-18 full
+fine-tune, 3 seeds; seed 2 = baseline_v1) and the GAN-augmented family P2 (3 seeds) — with FGSM, PGD-10,
+PGD-50 and transfer attacks at ε = 1, 2, 4, 8 /255, on all 217 validation images.
+Reports: `reports/threat_model.md`, `reports/phase3.md`. Re-run:
+`python -m src.attacks.run && python -m src.phase3_report` (~25 min).
+
+**Threat model in one paragraph.** The attacker edits the pixels of the image file sent to the service
+(digital only — no stickers or lighting tricks). Main goal: make a *defective* board pass (false accept).
+Secondary goal: make a *good* board fail (false reject, stops the line). Budget: every pixel may change by
+at most ε (L∞) on the [0, 1] scale. Two attacker types: white-box (has the model) and transfer (trains their
+own model on the same public data and sends the result).
+
+**Design decisions and why.**
+- *Attack the whole pipeline, at full resolution.* The real service receives a ~1404×1070 photo and shrinks
+  it to 384×384. Perturbing the small image would overstate the attack. We built the OpenCV `INTER_AREA`
+  shrink **exactly** as a differentiable operation (matches OpenCV to 2e-7), attack the full-resolution image
+  through it, then **round to 8-bit** and score through the *real* OpenCV path. Any mismatch works against
+  the attacker.
+- *3 trained models per family*, so differences between P1 and P2 can be compared with seed spread.
+- *PGD-50 as a check:* if 50 steps were much stronger than 10, our PGD-10 numbers would be too optimistic.
+  They were identical.
+
+**Results (recall on attacked defective boards, mean over 3 models).**
+
+| Attack | ε = 1/255 | 2/255 | 4/255 | 8/255 |
+|---|---|---|---|---|
+| PGD-10, P1 baseline | 0.00 | 0.00 | 0.00 | 0.00 |
+| PGD-10, P2 GAN | 0.00 | 0.00 | 0.00 | 0.00 |
+| FGSM, P2 GAN | 0.13 | 0.03 | 0.08 | 0.65 (erratic) |
+| Transfer from attacker's own ResNet-18, P1 | 0.07 | 0.00 | 0.00 | 0.00 |
+| Transfer from a scratch CNN, P1 | 1.00 | 0.98 | 0.98 | 1.00 |
+
+Clean recall is 1.00 (P1) / 0.98 (P2). Under PGD the false-reject rate on good boards also goes to 1.00.
+
+**What we learned.**
+- *Completely broken by one grey level.* ε = 1/255 is the smallest possible change to an 8-bit image, and it
+  flips every defective board to PASS and every good board to FAIL. The attacked images look identical.
+- *Why:* the model reads ~4.2 million pixel values; a tiny change aligned with the gradient adds up across
+  all of them. Our measurement: for every image, less than half a grey level would suffice in a linear
+  approximation (Goodfellow et al.'s "linearity" explanation).
+- *Black-box is nearly as bad as white-box:* an attacker who trains their own ResNet-18 on public VisA data
+  breaks our models without our weights. Keeping weights secret is not a defense.
+- *GAN augmentation does not give real robustness.* P2 resists FGSM and transfer somewhat, but PGD breaks it at
+  1/255. FGSM getting *weaker* as ε grows is a warning sign of a curvy loss surface, not of robustness — this
+  is why the brief says never to trust one weak attack.
+
+**Problem found.** None in the attack code (all checks passed: budget asserted on every image, clean scores
+match Phase 1 within 0.002). One honest note: the Grad-CAM column in the gallery came out too faint to read,
+so it is not used as evidence.
+
+**What this means for Phase 4.** The defense must be judged against PGD and same-architecture transfer (and
+an adaptive attack), not against FGSM. Expect a clean-accuracy cost — adversarial training usually pays one.
+
+---
