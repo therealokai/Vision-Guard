@@ -1,0 +1,15 @@
+pcb3/Data/Images/Anomaly/000.JPG
+pcb3/Data/Images/Anomaly/003.JPG
+pcb3/Data/Images/Anomaly/006.JPG
+pcb3/Data/Images/Anomaly/008.JPG
+pcb3/Data/Images/Anomaly/027.JPG
+pcb3/Data/Images/Anomaly/044.JPG
+pcb3/Data/Images/Anomaly/046.JPG
+pcb3/Data/Images/Anomaly/051.JPG
+pcb3/Data/Images/Anomaly/052.JPG
+pcb3/Data/Images/Anomaly/058.JPG
+pcb3/Data/Images/Anomaly/062.JPG
+pcb3/Data/Images/Anomaly/067.JPG
+pcb3/Data/Images/Anomaly/082.JPG
+pcb3/Data/Images/Anomaly/084.JPG
+pcb3/Data/Images/Anomaly/094.JPG
