@@ -135,24 +135,24 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - Done when: four-way table, final model and model card exist.
 
 ## Step 6 — Product (MVP)  [REQUIRED]
-- [ ] FastAPI POST /predict: image in → JSON {image_id, score, verdict, model_version, threshold,
+- [x] FastAPI POST /predict: image in → JSON {image_id, score, verdict, model_version, threshold,
       latency_ms, heatmap}. Document request/response.
-- [ ] Input validation: file type, size, image dimensions, product profile (e.g. product=pcb1;
+- [x] Input validation: file type, size, image dimensions, product profile (e.g. product=pcb1;
       reject unsupported products instead of guessing).
-- [ ] Load model + preprocessing + threshold from models/registry/ by version; threshold is
+- [x] Load model + preprocessing + threshold from models/registry/ by version; threshold is
       product-specific. Rollback = switch the active version in one config line (demo it).
-- [ ] Verdict: PASS / FAIL / REFER using threshold and REFER band.
-- [ ] Heatmap overlay (Grad-CAM, or U-Net mask if built), clearly labelled "approximate",
+- [x] Verdict: PASS / FAIL / REFER using threshold and REFER band.
+- [x] Heatmap overlay (Grad-CAM, or U-Net mask if built), clearly labelled "approximate",
       plus an uncertainty note.
-- [ ] Audit log (SQLite): image ID, model version, threshold, timestamp, processing time, verdict,
+- [x] Audit log (SQLite): image ID, model version, threshold, timestamp, processing time, verdict,
       reviewer feedback. No raw personal data in logs (store a SHA-256 of the image, not the file
       name). Only authorized reviewers can override (simple reviewer token is enough).
-- [ ] Streamlit dashboard: upload → score, verdict, overlay; reviewer override button;
+- [x] Streamlit dashboard: upload → score, verdict, overlay; reviewer override button;
       history table from the log.
-- [ ] Downloadable result report (PDF or HTML) per inspection.
-- [ ] Monitoring page: false accept/reject counts where feedback exists, latency, score drift.
-- [ ] Dockerfile + docker-compose running API and dashboard.
-- [ ] Test: API output equals notebook output for the same images; measure end-to-end latency
+- [x] Downloadable result report (PDF or HTML) per inspection.
+- [x] Monitoring page: false accept/reject counts where feedback exists, latency, score drift.
+- [x] Dockerfile + docker-compose running API and dashboard.
+- [x] Test: API output equals notebook output for the same images; measure end-to-end latency
       and throughput.
 - Done when: docker compose up gives a working demo end to end.
 

@@ -1,0 +1,13 @@
+{
+  "label": "local_gpu",
+  "url": "http://localhost:8001",
+  "n": 100,
+  "image_size": "1404x1070 JPEG",
+  "model_version": "robust_v1",
+  "client_latency_ms_p50": 53.89454399846727,
+  "client_latency_ms_p95": 60.79002980150108,
+  "server_latency_ms_p50": 40.34394600239466,
+  "server_latency_ms_p95": 47.529671601660084,
+  "throughput_sequential_img_s": 18.352560551316415,
+  "throughput_4_clients_img_s": 18.58688472217148
+}

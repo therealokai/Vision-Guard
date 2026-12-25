@@ -84,9 +84,14 @@ curl -X POST localhost:8000/predict -F "file=@board.jpg;type=image/jpeg" -F prod
 Other endpoints: `POST /feedback` (header `X-Reviewer-Token`), `GET /history`, `GET /report/{image_id}`
 (downloadable HTML), `GET /monitoring`, `GET /health`. Full schemas: `http://localhost:8000/docs`.
 
-**Rollback:** set `active_version` in `configs/service.yaml` (or `VG_MODEL_VERSION`) to a previous registry
-version, e.g. `baseline_v1`, and restart. The active version is shown by `/health` and stored with every
+**Rollback:** `VG_MODEL_VERSION=baseline_v1 docker compose up -d api` (or set `active_version` in
+`configs/service.yaml` and restart). Roll forward with `docker compose up -d api`. The active version is shown by `/health` and stored with every
 inspection.
+
+**Measured latency** (100 real uploads of 1404×1070 JPEGs, `results/service/benchmark_*.json`):
+Docker CPU p50 127 ms / p95 209 ms, ~7 img/s; local RTX 5060 p50 54 ms / p95 61 ms, ~18 img/s
+(both measured while another training job shared the machine). The image sets `OMP_NUM_THREADS=8`;
+adjust it to the host's physical cores.
 
 ## 5. Scope and limits (short)
 

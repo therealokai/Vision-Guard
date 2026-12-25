@@ -16,7 +16,7 @@ showing them is fine): one clearly defective, one good, and one whose score fall
 | 3:45 | History page | "Audit log: no file names, no pixels — a SHA-256 of the image." |
 | 4:15 | Monitoring page | "False accepts/rejects where reviewers gave feedback, latency, and score drift (PSI) against validation." |
 | 4:45 | Slide: Phase 3 gallery (attacked image looks identical, verdict flips) | "One grey level per pixel fooled the undefended model; that is why the deployed model is adversarially trained — and why we tested it with adaptive and black-box attacks." |
-| 5:30 | Rollback: set `VG_MODEL_VERSION: baseline_v1` in compose, restart api, `/health` | "Controlled rollback is one line; every inspection records which version decided." |
+| 5:30 | Rollback: `VG_MODEL_VERSION=baseline_v1 docker compose up -d api`, then `/health` and History (both versions logged) | "Controlled rollback is one line; every inspection records which version decided." |
 
 ## Backup video (record once, keep with the submission)
 - [ ] Screen-record the whole table above (OBS or the OS recorder), 1080p, voice-over optional.

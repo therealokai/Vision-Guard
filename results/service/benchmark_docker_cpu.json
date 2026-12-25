@@ -1,0 +1,13 @@
+{
+  "label": "docker_cpu",
+  "url": "http://localhost:8000",
+  "n": 100,
+  "image_size": "1404x1070 JPEG",
+  "model_version": "robust_v1",
+  "client_latency_ms_p50": 127.47872099862434,
+  "client_latency_ms_p95": 209.16483380206043,
+  "server_latency_ms_p50": 104.91071399883367,
+  "server_latency_ms_p95": 121.91522579705634,
+  "throughput_sequential_img_s": 7.097407010177013,
+  "throughput_4_clients_img_s": 7.725000511882868
+}

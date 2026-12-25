@@ -5,7 +5,7 @@ services:
     ports: ["8000:8000"]
     environment:
       VG_REVIEWER_TOKENS: "demo-reviewer:demo-token"   # change for any real use
-      # VG_MODEL_VERSION: baseline_v1                  # rollback: uncomment (or edit configs/service.yaml) and restart
+      VG_MODEL_VERSION: ${VG_MODEL_VERSION:-robust_v1}  # rollback: VG_MODEL_VERSION=baseline_v1 docker compose up -d api
     volumes: ["audit:/app/results/service"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]

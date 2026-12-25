@@ -324,3 +324,41 @@ of its clean-performance cost.
 
 **Read more.** `reports/phase4.md`, `reports/model_card.md`, and the U-Net bonus in `reports/unet.md`.
 - U-Net Dice on validation is 0.45 ± 0.10. It finds solder blobs, misses bent pins and varies across seeds, so it is not used in the product.
+
+---
+## Step 6 — Product (MVP)
+
+**What we built.**
+- **API:** a FastAPI service with `/predict`, `/feedback`, `/history`, `/report/{id}`, `/monitoring` and `/health`.
+- **Dashboard:** a Streamlit dashboard with Inspect, History, Monitoring and About pages.
+- **Audit log:** SQLite. It stores a SHA-256 of each image, never the file name.
+- **Packaging:** a CPU Docker image, with docker-compose starting both the API and the dashboard.
+
+The model, preprocessing, threshold, temperature and REFER band are all read from `models/registry/<version>/`.
+
+**Why.** The brief's product requirements:
+- PASS/FAIL/REFER with evidence;
+- an audit trail;
+- override by authorized reviewers only;
+- monitoring;
+- one-line rollback.
+
+**Checked end to end in Docker (2026-12-25), with robust_v1.**
+- `/predict` gives FAIL on a defective board and PASS on a good one. A heatmap is returned with its "approximate" note and an uncertainty note.
+- Bad inputs are rejected: wrong product (422), wrong file type (415), too small (422), not an image (422).
+- `/feedback` without a reviewer token is refused; with the demo token it is recorded under the reviewer's name.
+- The HTML report downloads. History and monitoring show the inspections, including the PSI drift check against validation.
+- The dashboard answers on port 8501.
+- **Rollback:** `VG_MODEL_VERSION=baseline_v1 docker compose up -d api` serves baseline_v1, and the audit log keeps
+  both versions' records. Rolling forward restores robust_v1.
+- **Latency** (100 real uploads of full-resolution JPEGs):
+  - Docker CPU: median 127 ms, p95 209 ms, ~7 images/s.
+  - Local GPU: median 54 ms, p95 61 ms, ~18 images/s.
+
+**Problems.**
+1. **The first Docker test took 3.7 s per image.** PyTorch was using all 24 logical CPU threads, which fight each other.
+   Setting `OMP_NUM_THREADS=8` cut this about 25×. The setting is in the Dockerfile; adjust it for other machines.
+2. **The rollback environment variable was ignored** because docker-compose did not pass it through. Fixed:
+   `VG_MODEL_VERSION=${VG_MODEL_VERSION:-robust_v1}`.
+3. **The Docker build copied every Phase 4 result folder.** It now copies only the validation scores the monitoring
+   page needs.
