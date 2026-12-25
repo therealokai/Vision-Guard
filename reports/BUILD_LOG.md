@@ -1,0 +1,214 @@
+# VisionGuard AI — Build log (what we did and why)
+
+This file is for the team. For each step it explains **what was built, why it was built that way, what
+went wrong and how we fixed it, and what it means for later steps**. The detailed numbers live in the
+per-phase reports linked from each section; this log is the story that connects them.
+
+- Brief (source of truth): `VisionGuard_AI_MSc_Capstone_Project.pdf`
+- Task list we follow (with our additions): `vision-guard.md`
+- Every step is a separate git commit, so `git log` shows the same order as this file.
+
+**How to run anything:** `source ~/miniconda3/etc/profile.d/conda.sh && conda activate okai`, then run
+the commands from the project root.
+
+---
+
+## Before starting: review of the task list
+
+We checked `vision-guard.md` against the brief line by line. It covered ~90% well. We added:
+
+| Added | Why |
+|---|---|
+| **Data-scarcity protocol** (train on 25% / 50% / 100% of the training defects) | The brief's research question is about GAN augmentation *"under controlled data scarcity"*. Without varying the amount of data we cannot answer it. |
+| **Hypothesis written before each phase** | Brief §11: every phase needs a falsifiable hypothesis, an ablation and a fixed protocol. Writing it first stops us from fitting the story to the results. |
+| **Bootstrap 95% confidence intervals** | Each validation set has only ~20 defects, so one missed defect moves recall by ~5 points. Mean ± std over 3 seeds alone hides this. |
+| Phase 3: attack *both* baseline and GAN model; run the secondary attack (good board → reject) | Needed for the Phase 4 four-way table and for the research question (does GAN help robustness?). |
+| Phase 4: corrupted data in the four-way table; calibration plot + ECE | Brief evaluates on "real manufacturing-style corruptions"; calibration needs a measurable before/after. |
+| Product: product-profile check, per-product threshold, rollback, hashed image IDs, reviewer authorization | These are in the brief's workflow table (§07) and risk register (§12) but were missing. |
+| GAN audit: written accept/reject per sample, memorization threshold, mask validity | Brief §04 asks for human + automated checks and valid labels/masks. |
+| Environment section | Our GPU (RTX 5060, 8 GB, Blackwell) and 15 GB RAM set real limits on resolution and batch size. |
+
+---
+
+## Step 0 — Setup
+
+**What.** Git repo, folder structure, pinned `requirements.txt`, seed/config/results helpers
+(`src/utils.py`), and one shared model interface (`src/models/base.py`):
+`Detector.predict(image) -> {score, label, heatmap}`.
+
+**Why.**
+- *One interface for every model* (SVM, CNNs, defended model, the API) means the evaluation code, the
+  attacks and the service never need model-specific code. Swapping models is a one-line change.
+- *Pixels are always in [0, 1]*, and any mean/std normalization happens **inside** the model. Reason: the
+  adversarial budget (epsilon = 1/255 … 8/255) is defined on [0, 1] pixels. If normalization happened
+  outside the model, an attack could silently be scaled wrong. The interface rejects 0–255 input.
+- We use the existing conda env `okai` (PyTorch 2.11 + CUDA 13, works on the RTX 5060). Versions are
+  pinned to exactly what is installed, so results can be reproduced.
+- OpenCV was added (`opencv-python-headless`): the brief lists it, it gives one-line image corruptions
+  (blur/JPEG/noise) for Phase 4, and the headless build works in Docker.
+
+**Check.** 2 tests: a dummy model runs through the interface; 0–255 input is rejected.
+
+---
+
+## Step 1 — Data (VisA PCB subsets)
+
+**What.** Downloaded VisA (1.93 GB, SHA-256 recorded), extracted the four PCB subsets, checked every
+file, made train/val/test splits, made the data-scarcity subsets, and wrote provenance + licence reports.
+Script: `python -m src.data.prepare --subsets pcb1 pcb2 pcb3 pcb4`.
+
+**What the data looks like.** Each subset ≈ 1,000 normal + 100 defective images (~9% defects).
+pcb1–3 share defect types (melt, missing, scratch, bent); pcb4 has different ones (extra, dirt, damage,
+wrong place…). Some images have several defect types. Images are ~1400×1070. **Every image in a subset
+is the same board design in a fixed pose.** 0 corrupt files.
+
+**Decisions and why.**
+- *Only VisA.* It is CC BY 4.0 (commercial use with attribution). DeepPCB (research-only) and MVTec AD
+  (non-commercial) were **not downloaded at all**, so they cannot leak into the product.
+- *Our own 60/20/20 split, stratified by defect type*, instead of VisA's official split, because the brief
+  requires train / validation / untouched test. Split seed 0.
+- *Nested scarcity subsets* (25% ⊂ 50% ⊂ 100% of training defects; normals unchanged), so a comparison
+  across levels changes only the amount of defect data.
+
+**Problem found: near-duplicate leakage.** Our first duplicate check (perceptual hash) missed boards that
+were photographed twice: pcb1 files 0042/0043 ended up in train *and* validation. Because every board is
+the same design in a fixed pose, unrelated boards often look as similar as true re-shots, so no global
+similarity threshold works (we tested hash distances and pixel differences — no clean gap).
+**Fix:** two images are linked when they are *adjacent in capture order* (consecutive file numbers) **and**
+in the closest 1% of image pairs by similarity. Linked images always go to the same split. All re-shots we
+found by eye are now kept together. Details: `reports/data_inventory.md`.
+
+**Licence finding.** The pretrained ResNet weights are trained on ImageNet, whose terms are for
+non-commercial research. Fine for the capstone; an open question for a commercial product. The
+from-scratch CNN is the licence-clean fallback. Details: `reports/licenses.md`.
+
+**Outputs.** `splits/*.txt`, `data/index_*.csv`, `reports/data_inventory.md`, `reports/provenance.md`,
+`reports/licenses.md`.
+
+---
+
+## Step 2 — Phase 1: baselines + transfer learning
+
+**What.** Six models on pcb1, 3 seeds each, identical data/resolution/augmentation:
+classical HOG + colour histogram + SVM; A = small CNN from scratch; B = frozen ResNet-18 and ResNet-50
+with a new head; C = ResNet-18 partial fine-tuning (last block + head); bonus = full fine-tuning.
+Report: `reports/phase1.md`. Re-run: `bash scripts/run_phase1.sh && python -m src.phase1_report`.
+
+**Fixed protocol and why.**
+- *384×384 input* (`configs/preprocess.yaml`): small defects are still visible, and it fits the 8 GB GPU.
+  Images are resized once and cached (`python -m src.data.cache`), so all models see identical pixels.
+- *Class-weighted loss* (defects are ~9%): the same rule for every model, so no model wins by handling
+  imbalance differently.
+- *Best epoch picked on validation PR-AUC*; test set untouched.
+- *Decision threshold from an error-cost rule:* a missed defect (false accept) costs **5×** a false reject.
+  5:1 is the same ratio the brief uses in its RL reward (−100 vs −20). We pick the threshold that minimizes
+  `5·FN + 1·FP` on validation.
+
+**Results (validation, mean ± std over 3 seeds).**
+
+| Model | Recall | False rejects | PR-AUC |
+|---|---|---|---|
+| HOG + SVM | 1.000 | 4.6% | 0.934 |
+| A: small CNN from scratch | 0.937 ± 0.022 | 1.5% | 0.953 ± 0.007 |
+| B: ResNet-18 frozen | 0.921 ± 0.045 | 19% | 0.437 ± 0.023 |
+| B: ResNet-50 frozen | 0.873 ± 0.022 | 14.5% | 0.527 ± 0.004 |
+| C: ResNet-18 partial fine-tune | 1.000 | 1.9% | 0.989 ± 0.005 |
+| ResNet-18 full fine-tune (bonus) | 1.000 | 0.5% | 0.998 ± 0.002 |
+
+**What we learned.**
+- *Hypothesis supported:* C beats A and B. C ≫ B is clear; C > A is a consistent trend but the 95%
+  intervals overlap (only 21 validation defects), and we say so.
+- *Frozen ImageNet features fail here:* a linear head on globally pooled ImageNet features cannot see small
+  local defects on a board that otherwise looks identical. The backbone must be adapted.
+- *Even the scratch CNN and the SVM are strong,* because pcb1 is one design in a fixed pose — much easier
+  than a real production line.
+
+**baseline_v1.** The selection rule (lowest cost → highest PR-AUC → fastest) picked **ResNet-18 full
+fine-tuning**. Saved read-only to `models/registry/baseline_v1/` (checkpoint + preprocessing config +
+threshold + metrics + SHA-256). It is never modified; later phases compare against it.
+
+**Problems found and fixed.**
+1. *Threshold with zero margin.* The cost rule set the threshold **exactly equal** to the lowest defect
+   score. A tiny rounding difference then flipped that defect to "missed" in the gallery. Fix: thresholds
+   are placed **midway between** two scores, never on one.
+2. *Honesty in our own write-up.* (a) The hypothesis file now lists the two results we had already seen
+   (a smoke test and one SVM run) instead of claiming it was written blind. (b) The "CNNs only" condition
+   for picking the baseline was added after seeing results; the report says so (it does not change the
+   choice — the SVM's cost is higher anyway).
+3. *OpenCV 5 removed HOG* from the standard build. We wrote HOG in numpy (~20 lines, with a test) instead
+   of adding a dependency.
+4. *Grad-CAM noise on good boards* (each heatmap was stretched to its own maximum). Fix: the overlay is
+   scaled by the defect score.
+
+**What this means for later phases — the ceiling effect.** The baseline is near-perfect on clean
+validation data with 100% of the training defects. So GAN augmentation (Phase 2) and the defense
+(Phase 4) **cannot show clean-data gains at the 100% level**. Differences can only appear at the 25% / 50%
+scarcity levels, under corruptions, under attack, and on the other PCB subsets. This is why the scarcity
+protocol was added. Also: validation picked both the epoch and the threshold, so validation numbers are
+optimistic; the one-time test run (Step 9) is the real check.
+
+---
+## Step 3 — Phase 2: GAN augmentation
+
+**What.** Trained a GAN to make synthetic defects, blended them onto normal boards, audited them, and
+compared three detectors at three data levels with 3 seeds each (27 runs):
+G0 = real images only, G1 = real + ordinary augmentation, G2 = G1 + GAN defects.
+Reports: `reports/phase2.md` (results), `reports/gan_quality_audit.md` (GAN audit),
+`reports/gan_visual_review.md` (visual check). Re-run:
+`python -m src.gan.build --subset pcb1 --levels 25 50 100 && bash scripts/run_phase2.sh && python -m src.phase2_report`.
+
+**Hypothesis written first** (`reports/phase2_preregistration.md`): with only 25% of the defects, GAN data
+beats ordinary augmentation; at 100% it makes no difference.
+
+**Design decisions and why.**
+- *Patches, not whole boards.* 58 defect images are far too few to generate whole 384×384 boards. At 384 px
+  the median defect is 14 px and 93% fit in 64×64, so the GAN makes **64×64 patches with 4 channels
+  (colour + defect mask)** — the mask tells us where the defect is, so the composite gets a valid label/mask.
+- *DCGAN + DiffAugment + spectral norm.* DCGAN is what the brief suggests; DiffAugment (random flips,
+  rotations, shifts, colour on both real and fake) is the standard fix for GANs trained on very few images.
+- *One GAN per data level,* trained only on that level's training defects — otherwise the 25% detector
+  would get information from defects it is not allowed to see.
+- *Matched compute:* all arms take the same number of training steps, so G2 does not win just by training
+  longer. A regression check confirmed the trainer change reproduces Phase 1 bit-for-bit.
+
+**Problems found and fixed (all before any detector saw synthetic data).**
+1. *Defects pasted on the cloth.* Version 1 pasted defects at the coordinates where they occurred on the
+   source board, but boards are photographed at 0° and 180°, so most landed next to the board. That would
+   teach "white blob on cloth = defect". **Fix:** align each normal board to the source board (phase
+   correlation, trying both rotations) and transplant the defect to the matching spot.
+2. *Checkerboard artifacts and repeated samples.* Fixed with an upsample + convolution generator and a
+   duplicate filter (removed 7–34% of samples as near-copies — partial mode collapse, handled openly).
+3. *Hidden OpenCV behaviour:* `cv2.phaseCorrelate` (OpenCV 5) **overwrites its input arrays**. It would have
+   silently corrupted the stored source images a bit more on every call. Caught by a unit test; fixed by
+   passing copies; the test stays in `tests/test_gan_align.py`.
+
+**Audit results.** No memorization at any level (generated patches are further from real patches than real
+patches are from each other). Diversity 78–89% of real. The visual check found real defect families
+reproduced (bent pins, scratches, transducer and solder defects) but also: streak textures, small/faint
+composites, and a **patch–location mismatch** (a large transducer defect can land on a small solder spot,
+because patch and location are picked independently). The visual review was done by the AI assistant —
+**a team member needs to confirm it**.
+
+**Results (validation PR-AUC, mean ± std over 3 seeds).**
+
+| Data level | G0 real only | G1 + ordinary aug | G2 + GAN |
+|---|---|---|---|
+| 25% (14 defects) | 0.952 ± 0.007 | 0.913 ± 0.040 | 0.924 ± 0.003 |
+| 50% (29 defects) | 0.969 ± 0.006 | 0.969 ± 0.008 | 0.972 ± 0.010 |
+| 100% (58 defects) | 0.998 ± 0.002 | 0.987 ± 0.003 | 0.990 ± 0.007 |
+
+**What we learned.**
+- *Hypothesis falsified.* At 25%, GAN vs ordinary augmentation is +0.011 ± 0.041 — noise, with the sign
+  flipping between seeds. GAN vs no augmentation is worse in all three seeds.
+- *Ordinary augmentation does not help either* — probably because the camera, pose and lighting are fixed,
+  so invariance buys nothing (and our shift wraps pixels around the border). Proposed, not tested.
+- *"Missing component" defects suffer most* (12/12 → 7/12 caught at 25%): the GAN only makes *added*
+  defects, never *absent* ones. Tiny counts — a hypothesis for the report, not a proven effect.
+- This is exactly the case the brief warns about ("more synthetic data can reduce performance"); the brief
+  says to document it rather than force the method into the product. **GAN data is not used in the
+  product.** G2 at 100% is kept as the "GAN-augmented CNN" for Phases 3–4, because the research question
+  also asks whether GAN data changes *adversarial robustness* — still open.
+
+**Saved.** Generators + discriminators (separately) with audit and loss logs: `models/gan/pcb1_L{25,50,100}/`.
+
+---

@@ -1,0 +1,12 @@
+experiment: phase2
+name: G2_L100
+subset: pcb1
+arch: r18_full
+train_defect_ids: splits/pcb1_train_defect_100.txt
+aug: standard
+synthetic: data/synth/pcb1_L100.npz
+epochs: 30
+batch_size: 16
+lr: 0.0001
+weight_decay: 0.0001
+seed: 0

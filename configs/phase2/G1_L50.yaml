@@ -1,0 +1,11 @@
+experiment: phase2
+name: G1_L50
+subset: pcb1
+arch: r18_full                      # same as baseline_v1
+train_defect_ids: splits/pcb1_train_defect_50.txt
+aug: standard
+
+epochs: 30
+batch_size: 16
+lr: 1.0e-4
+weight_decay: 1.0e-4

@@ -82,26 +82,29 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - Finding: threshold must sit BETWEEN scores (midpoint rule), never on a validation score (zero margin).
 
 ## Step 3 — Phase 2: GAN augmentation  [REQUIRED]
-- [ ] Build GAN training set from TRAIN defect images only (use patches if full images are too hard).
-- [ ] Train DCGAN (or conditional GAN). Save generator and discriminator separately.
-- [ ] Save loss curves; check for mode collapse and memorization.
-- [ ] Generate synthetic defects; composite patches onto normal boards if needed.
-- [ ] Quality audit: sample grid for visual check (write down human accept/reject per sample),
+- [x] Build GAN training set from TRAIN defect images only (use patches if full images are too hard).
+- [x] Train DCGAN (or conditional GAN). Save generator and discriminator separately.
+- [x] Save loss curves; check for mode collapse and memorization.
+- [x] Generate synthetic defects; composite patches onto normal boards if needed.
+- [x] Quality audit: sample grid for visual check (write down human accept/reject per sample),
       diversity measure, nearest-neighbor similarity to training images (memorization threshold),
       check composited masks/labels are valid; discard artifacts → reports/gan_quality_audit.md.
-- [ ] Train three detectors with the same architecture and compute budget:
+- [x] Train three detectors with the same architecture and compute budget:
       G0 real only / G1 real + ordinary augmentation / G2 real + verified GAN images.
-- [ ] Run G0/G1/G2 at each data-scarcity level (25/50/100% train defects) → shows WHEN the GAN helps.
-- [ ] Evaluate all on the same real validation data; class-by-class table with 3 seeds.
-- [ ] Pick best detector on validation (not on synthetic accuracy).
-- [ ] Save generator checkpoint + provenance log + ablation table → reports/phase2.md.
+- [x] Run G0/G1/G2 at each data-scarcity level (25/50/100% train defects) → shows WHEN the GAN helps.
+- [x] Evaluate all on the same real validation data; class-by-class table with 3 seeds.
+- [x] Pick best detector on validation (not on synthetic accuracy).
+- [x] Save generator checkpoint + provenance log + ablation table → reports/phase2.md.
 - Done when: G0/G1/G2 table exists and the conclusion (helped / didn't help) is written.
+- Result: GAN did NOT help (H2 falsified); ordinary aug didn't help either. GAN not used in product.
+  G2_L100 kept as "GAN-augmented CNN (P2)" for Phases 3-4 (robustness half of the research question).
+- Visual review in reports/gan_visual_review.md was done by the AI assistant → a team member must confirm.
 
 ## Step 4 — Phase 3: Adversarial attacks  [REQUIRED]
 - [ ] Write threat model → reports/threat_model.md: white-box vs transfer, goal (make defective look
       normal; secondary: reject good boards), L∞ norm, epsilon in [0,1] pixels, digital only.
-- [ ] Targets: baseline_v1 AND the best Phase 2 detector (needed for the four-way table and the
-      "does GAN help robustness" question).
+- [ ] Targets: baseline_v1 AND the GAN-augmented detector G2_L100 (results/phase2/G2_L100; the best
+      Phase 2 detector by validation was G0 = no GAN, so it cannot answer "does GAN help robustness").
 - [ ] Implement FGSM and PGD attacking the FULL pipeline (preprocessing included).
 - [ ] Run both goals: defect→normal (primary, false accept) and normal→defect (secondary, false reject).
 - [ ] Run at epsilons 1/255, 2/255, 4/255, 8/255 on held-out images.

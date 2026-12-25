@@ -71,11 +71,19 @@ def time_inference(model, X, n=50) -> float:
 def run(cfg: dict, seed: int) -> dict:
     set_seed(seed)
     Xtr, ytr, _, _ = load(cfg["subset"], "train", cfg.get("train_defect_ids"))
+    n_real = len(Xtr)
+    if cfg.get("synthetic"):  # Phase 2 arm G2: audited GAN composites (training assets only, label = defect)
+        syn = np.load(ROOT / cfg["synthetic"])["X"]
+        Xtr = torch.cat([Xtr, torch.from_numpy(syn).permute(0, 3, 1, 2).contiguous()])
+        ytr = torch.cat([ytr, torch.ones(len(syn))])
     Xva, yva, ids_va, _ = load(cfg["subset"], "val")
     model = Net(cfg["arch"]).to(DEV)
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=cfg["lr"], weight_decay=cfg.get("weight_decay", 1e-4))
-    steps = cfg["epochs"] * int(np.ceil(len(Xtr) / cfg["batch_size"]))
+    # matched compute: steps per epoch depend on the REAL training set size only, so extra synthetic
+    # images change what is seen, not how many optimizer steps are taken
+    steps_per_epoch = int(np.ceil(n_real / cfg["batch_size"]))
+    steps = cfg["epochs"] * steps_per_epoch
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=cfg["lr"], total_steps=steps, pct_start=0.1)
     pos_weight = ((ytr == 0).sum() / (ytr == 1).sum()).to(DEV)  # class balance, same rule for all
     g = torch.Generator().manual_seed(seed)
@@ -84,8 +92,8 @@ def run(cfg: dict, seed: int) -> dict:
     t0, best, history = time.perf_counter(), (-1.0, None, -1), []
     for ep in range(cfg["epochs"]):
         model.train()
-        perm = torch.randperm(len(Xtr), generator=g)
-        tot = 0.0
+        perm = torch.randperm(len(Xtr), generator=g)[: steps_per_epoch * cfg["batch_size"]]
+        tot, seen = 0.0, 0
         for i in range(0, len(perm), cfg["batch_size"]):
             b = perm[i:i + cfg["batch_size"]]
             xb = augment(Xtr[b].to(DEV, non_blocking=True).float() / 255, cfg["aug"])
@@ -96,10 +104,10 @@ def run(cfg: dict, seed: int) -> dict:
             loss.backward()
             opt.step()
             sched.step()
-            tot += loss.item() * len(b)
+            tot += loss.item() * len(b); seen += len(b)
         s = predict_scores(model, Xva)
         r = ranking(yva.numpy(), s)
-        history.append({"epoch": ep, "train_loss": tot / len(Xtr), **r})
+        history.append({"epoch": ep, "train_loss": tot / seen, **r})
         if r["pr_auc"] > best[0]:
             best = (r["pr_auc"], {k: v.detach().clone() for k, v in model.state_dict().items()}, ep)
     train_time = time.perf_counter() - t0
@@ -115,7 +123,8 @@ def run(cfg: dict, seed: int) -> dict:
         "ops": {"train_time_s": train_time, "params_total": sum(p.numel() for p in model.parameters()),
                 "params_trainable": sum(p.numel() for p in params), "infer_ms_per_image": ms,
                 "train_peak_gpu_mb": train_mem, "infer_peak_gpu_mb": torch.cuda.max_memory_allocated() / 2**20,
-                "n_train": len(Xtr), "n_train_defect": int(ytr.sum())},
+                "n_train": len(Xtr), "n_train_defect": int(ytr.sum()), "n_synthetic": len(Xtr) - n_real,
+                "optimizer_steps": steps},
         "history": history,
     }
     out = save_run(ROOT / "results" / cfg["experiment"] / cfg["name"] / f"seed{seed}", {**cfg, "seed": seed}, metrics)
