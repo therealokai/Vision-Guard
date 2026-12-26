@@ -208,7 +208,10 @@ CPU latency was 3.7 s (oversubscription; fixed).
   seed spread.
   - It finds solder blobs, misses bent pins, and seed 0 has a systematic false positive.
   - **Not used in the product:** Grad-CAM stays, labelled "approximate".
-- **RL tile inspection** (`reports/phase5_rl.md`). RL_SECTION
+- **RL tile inspection** (`reports/phase5_rl.md`). **H5 falsified; RL is not kept.** The DQN mostly learned to PASS without inspecting any tile: recall 0.25 ± 0.32
+  (seeds 0.00 / 0.62 / 0.14) against 0.95 for the full-image CNN. Reward sensitivity runs (miss penalty 50/200, tile cost 0.5/2)
+  did not fix it. One patch call costs 1.59 ms against 2.80 ms for a full-image call, so any policy needing more than about 2 tiles is
+  slower anyway. Reported as a negative result (`reports/phase5_conclusion.md`).
 - **pcb2–pcb4** (`reports/extra_subsets.md`). The baseline reaches PR-AUC ≥ 0.989 on every board; GAN ≈ ordinary
   augmentation; PGD at ε = 1/255 breaks every baseline; the pre-registered adversarial-training recipe fails on every
   board. The working P4+GAN recipe was not tested on these boards.
@@ -249,7 +252,7 @@ In short:
 | **Overclaiming attack defense** | Disclose norm/ε, threat model, digital vs physical | Threat model document; L∞, ε ∈ {1,2,4,8}/255 at full resolution, uint8, real service path; white-box, transfer, adaptive and gradient-free attacks; failed hypotheses and post-hoc deviation disclosed. Model card: "No claim of physical-world robustness". | Robustness is one-sided (false-reject attacks still work), bounded, and from one seed on one board. Physical attacks were not tested. ⏳ Test-set confirmation pending. |
 | **Score overconfidence** | Calibrate if practical, add review path, record uncertainty | Temperature scaling (ECE 0.287 → 0.077); REFER band from an explicit cost; uncertainty note on every prediction; calibration explicitly not claimed as a defense. | 23% referral load. Calibration fitted on clean validation (217 images) may not hold under shift or attack. ⏳ Test ECE pending. |
 | **Dataset shift** | Obtain customer pilot images; evaluate new cameras, lighting, product variants before sales | Product profile check (pcb1 only; other products rejected); 5 corruptions measured; pcb2–pcb4 replication; PSI drift monitoring on scores. ⏳ Product-shift audit on test pending. | Blur makes robust_v1 reject 96% of good boards; any new board, camera or lighting needs pilot data and re-validation. |
-| **RL adds artificial complexity** | Enforce the observation budget; compare end-to-end latency with full-frame and heuristic baselines | Budgeted environment with action masking; fixed, random, heuristic and full-image baselines; decision gate applied (§8). | RL_RISK |
+| **RL adds artificial complexity** | Enforce the observation budget; compare end-to-end latency with full-frame and heuristic baselines | Budgeted environment with action masking; fixed, random, heuristic and full-image baselines; decision gate applied (§8). | Realised: RL did not beat the baselines and was dropped by the gate; the product uses only the full-image model. No added complexity ships. |
 | **Unsafe autonomous rejection** | Audit logs, operator override, human referral, controlled rollbacks | SQLite audit log, token-protected reviewer override, REFER to a human, versioned registry with one-line rollback (demonstrated); model card: "Not for autonomous rejection". | Reviewer tokens are a demo mechanism (no user management, no TLS); production needs real authentication and an SOP for REFER handling. |
 
 **Other limitations.**

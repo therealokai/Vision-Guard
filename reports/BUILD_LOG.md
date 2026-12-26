@@ -383,3 +383,50 @@ The hypothesis was written before any pcb2–4 result was seen.
 The recipe that worked on pcb1 (P4+GAN) was not tried on the other boards, because of compute. This is stated as an open question.
 
 **Read more.** `reports/extra_subsets.md`.
+
+## Step 7 (bonus) — RL budgeted tile inspection
+
+**What we built.** We split each board into 16 tiles (4×4) and built a patch detector that scores one tile at a time. It starts from the robust_v1 weights and uses 2-fold cross-fitting, so RL training never sees over-confident scores.
+
+The environment shows the agent:
+- a cheap saliency prior for every tile;
+- which tiles it has already inspected, and their scores;
+- the remaining budget.
+
+It never shows the label. The agent is a DQN with action masking, a replay buffer, a target network and Double-DQN targets. It trained for 3 seeds × 40 000 episodes, plus 4 runs that each change one reward weight. We compared it with four baselines: random tile order, fixed (raster) order, saliency-first order and the full-image CNN.
+
+**What we found.** H5 is falsified. The agent mostly learned to "PASS without looking":
+- Recall is 0.25 ± 0.32 (seeds: 0.00 / 0.62 / 0.14). The full-image CNN reaches 0.95.
+- The saliency-first heuristic matches the DQN's miss count with only 3 tiles.
+- One tile call takes 1.59 ms and a full-image call 2.80 ms. So any tile policy needing more than about 2 tiles is also slower.
+
+**Why.** With about 10% defective boards, always-PASS earns roughly −0.6 per image under the brief's reward. Inspecting tiles costs reward, and even all 16 tiles catch only 62% at the strict fallback threshold. DQN with ε-greedy exploration did not escape that local optimum.
+
+**Decision gate.** RL is not kept, and we report it as a negative result. The product uses only the full-image model.
+
+**What went wrong.** The first run of the 3 sensitivity runs in parallel oversubscribed the CPU: 3 h 40 min without finishing. The laptop was restarted and the runs were redone with 8 threads each, which took about 30 min.
+
+**Read more.** `reports/phase5_rl.md` (conclusion: `reports/phase5_conclusion.md`).
+
+## Step 9 — Final test evaluation (deferred to the team)
+
+At the team's request, Claude did **not** run the one-time test evaluation; the test set is still untouched (`results/test/` does not exist). The script is ready and covers every final family, including the Phase 4 amendment families. Run it once with `python -m src.step9 run && python -m src.step9 report` (`--resume` only after a crash). Then fill the ⏳ lines in `FINAL_REPORT.md` and the placeholder in `commercial.md`. See `HUMAN_TASKS.md`.
+
+## Step 10 — Report and delivery
+
+`reports/FINAL_REPORT.md` contains:
+- every phase's hypothesis, protocol, results and conclusion;
+- the answer to the research question;
+- the product and its latency protocol;
+- both bonus stages;
+- the commercial section;
+- the risk register covering all 7 rows of the brief;
+- reproducibility notes and the slide outline.
+
+`README.md` and `reports/demo_script.md` cover install, training, the demo and rollback.
+
+**Still for humans:**
+- Step 9 (the one-time test run);
+- recording the backup demo video;
+- choosing robust_v1 or baseline_v1 for deployment;
+- reviewing the commercial section.

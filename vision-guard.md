@@ -118,19 +118,19 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - Phase 4 must be judged against PGD + same-arch transfer + adaptive attack, not FGSM.
 
 ## Step 5 — Phase 4: Defense  [REQUIRED]
-- [ ] Adversarial training (PGD, or FGSM if PGD too slow); write exact settings.
-- [ ] Corruption robustness: train/test with brightness, blur, JPEG, sensor noise.
-- [ ] Calibrate scores (temperature scaling) and define a REFER band for uncertain scores.
-- [ ] Hardening review: same preprocessing in training, attacks and service; pixel scale checked.
-- [ ] Test defended model against attacks it was NOT trained on + transfer attack.
-- [ ] Four-way table on clean, corrupted AND attacked data: baseline (P1), GAN (P2), defended (P4),
+- [x] Adversarial training (PGD, or FGSM if PGD too slow); write exact settings.
+- [x] Corruption robustness: train/test with brightness, blur, JPEG, sensor noise.
+- [x] Calibrate scores (temperature scaling) and define a REFER band for uncertain scores.
+- [x] Hardening review: same preprocessing in training, attacks and service; pixel scale checked.
+- [x] Test defended model against attacks it was NOT trained on + transfer attack.
+- [x] Four-way table on clean, corrupted AND attacked data: baseline (P1), GAN (P2), defended (P4),
       defended + GAN.
-- [ ] Reliability diagram + ECE before/after temperature scaling.
-- [ ] Report clean-performance cost and every regression.
-- [ ] Write the selection rule (recall + low false accept first, then speed, then robustness)
+- [x] Reliability diagram + ECE before/after temperature scaling.
+- [x] Report clean-performance cost and every regression.
+- [x] Write the selection rule (recall + low false accept first, then speed, then robustness)
       and pick the final model → models/registry/robust_v1/.
-- [ ] GRADE BOOST: adaptive attack against the defended model.
-- [ ] Model card → reports/model_card.md: supported products, failure modes, clean and attacked
+- [x] GRADE BOOST: adaptive attack against the defended model.
+- [x] Model card → reports/model_card.md: supported products, failure modes, clean and attacked
       metrics, training data provenance, attack budgets, threshold, checkpoint version.
 - Done when: four-way table, final model and model card exist.
 
@@ -157,19 +157,20 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - Done when: docker compose up gives a working demo end to end. ✅ Verified 2026-12-25 (robust_v1; rollback demoed; Docker CPU p50 127 ms / p95 209 ms; local GPU p50 54 ms).
 
 ## Step 7 — Phase 5: Reinforcement learning  [BONUS]
-- [ ] Patch-level scoring: train or adapt the robust CNN to score tiles; build an evidence
+- [x] Patch-level scoring: train or adapt the robust CNN to score tiles; build an evidence
       aggregator. Never feed blacked-out full images to the full-image CNN.
-- [ ] Environment: one image per episode; agent sees thumbnail + revealed-tile mask + patch scores
+- [x] Environment: one image per episode; agent sees thumbnail + revealed-tile mask + patch scores
       + current defect probability + remaining budget; label hidden from the policy.
-- [ ] Actions: inspect unvisited tile / PASS / FAIL / REFER; mandatory fallback when budget runs out.
-- [ ] Reward: −1 per tile, +10 correct, −100 false accept, −20 false reject, −5 refer.
+- [x] Actions: inspect unvisited tile / PASS / FAIL / REFER; mandatory fallback when budget runs out.
+- [x] Reward: −1 per tile, +10 correct, −100 false accept, −20 false reject, −5 refer.
       Run a sensitivity analysis on these weights.
-- [ ] Baselines: full-image robust CNN, random tiles, fixed order, saliency-first heuristic.
-- [ ] DQN with action masking, replay buffer, target network.
-- [ ] Split episodes by image; no full-image outputs leak into the agent state; time real compute.
-- [ ] Compare at equal recall / compute cost on held-out images → reports/phase5_rl.md.
-- [ ] Decision gate: keep RL only if it lowers cost without more missed defects; otherwise report
+- [x] Baselines: full-image robust CNN, random tiles, fixed order, saliency-first heuristic.
+- [x] DQN with action masking, replay buffer, target network.
+- [x] Split episodes by image; no full-image outputs leak into the agent state; time real compute.
+- [x] Compare at equal recall / compute cost on held-out images → reports/phase5_rl.md.
+- [x] Decision gate: keep RL only if it lowers cost without more missed defects; otherwise report
       the negative result.
+- Result: H5 falsified — DQN collapses to "PASS without inspecting" (recall 0.25 ± 0.32 vs full-image 0.95). Decision gate: RL not kept (negative result reported).
 
 ## Step 8 — Extra data  [BONUS]
 - [x] Repeat key experiments on all four VisA PCB subsets.
@@ -179,12 +180,12 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - [ ] Audit shifts across PCB subsets / defect types where data allows.
 
 ## Step 10 — Report and delivery  [REQUIRED]
-- [ ] Final report: per phase → hypothesis, ablation, fixed protocol, results, conclusion.
-- [ ] Answer the research question: how GAN augmentation affects clean performance AND
+- [x] Final report: per phase → hypothesis, ablation, fixed protocol, results, conclusion.
+- [x] Answer the research question: how GAN augmentation affects clean performance AND
       adversarial robustness under data scarcity (use the 25/50/100% scarcity runs).
-- [ ] Clearly separate proposals from measured results; state hardware and latency protocol.
-- [ ] Commercial section: customer value, business model, reality check.
-- [ ] Risk register + limitations (copy and address every row of the brief's risk table).
-- [ ] Reproducibility: code, split manifests, configs, hardware, latency measurement protocol.
-- [ ] README: install, train, evaluate, run demo.
-- [ ] Slide outline + demo script; record a backup demo video.
+- [x] Clearly separate proposals from measured results; state hardware and latency protocol.
+- [x] Commercial section: customer value, business model, reality check.
+- [x] Risk register + limitations (copy and address every row of the brief's risk table).
+- [x] Reproducibility: code, split manifests, configs, hardware, latency measurement protocol.
+- [x] README: install, train, evaluate, run demo.
+- [x] Slide outline + demo script. [ ] Record a backup demo video (human task).
