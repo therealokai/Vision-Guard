@@ -30,6 +30,11 @@ VisA pcb1 (Amazon, CC BY 4.0, archive SHA-256 in `reports/provenance.md`), our s
 
 Adaptive attack on robust_v1 itself (decision counts out of 21 defective boards): see `reports/phase4.md`.
 
+## Test set (Step 9, run once; pcb1 test: 220 images, 21 defective)
+- Defective boards: 0 PASS, 5 REFER, 16 FAIL.
+- Good boards: 157 PASS, 41 REFER, 1 FAIL (21% of all boards referred).
+- Full test results (PGD, corruptions, product shift): `reports/final_test.md`.
+
 ## Attack budgets and threat model
 Digital L∞ perturbations of the uploaded full-resolution image, ε ∈ {1, 2, 4, 8}/255 on the [0, 1] scale, rounded to uint8; white-box, transfer and adaptive attacks (`reports/threat_model.md`). **No claim of physical-world robustness.**
 

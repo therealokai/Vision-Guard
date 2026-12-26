@@ -216,6 +216,19 @@ def EVAL_NAMES():
     return list(EVAL)
 
 
+def test_section():
+    """Step 9 result for the deployed model (only once the one-time test run exists)."""
+    f = ROOT / "results/test/robust_v1_decisions.csv"
+    if not f.exists():
+        return []
+    d = pd.read_csv(f); c = pd.crosstab(d.y, d.verdict).reindex(index=[0, 1], columns=["PASS", "REFER", "FAIL"], fill_value=0)
+    return ["## Test set (Step 9, run once; pcb1 test: 220 images, 21 defective)",
+            f"- Defective boards: {c.loc[1, 'PASS']} PASS, {c.loc[1, 'REFER']} REFER, {c.loc[1, 'FAIL']} FAIL.",
+            f"- Good boards: {c.loc[0, 'PASS']} PASS, {c.loc[0, 'REFER']} REFER, {c.loc[0, 'FAIL']} FAIL "
+            f"({(d.verdict == 'REFER').mean():.0%} of all boards referred).",
+            "- Full test results (PGD, corruptions, product shift): `reports/final_test.md`.", ""]
+
+
 def model_card(card, four, cal, adv, fam):
     r = four[four.Model == FAMS[fam][0]].iloc[0]
     b = four[four.Model == FAMS["P1"][0]].iloc[0]
@@ -247,6 +260,7 @@ def model_card(card, four, cal, adv, fam):
          f"| PGD-10 recall ε=8/255 | {r['PGD ε=8']} | {b['PGD ε=8']} |",
          f"| Transfer recall ε=4/255 (same-arch surrogate) | {r['Transfer ε=4 (same arch)']} | {b['Transfer ε=4 (same arch)']} |", "",
          "Adaptive attack on robust_v1 itself (decision counts out of 21 defective boards): see `reports/phase4.md`.", "",
+         *test_section(),
          "## Attack budgets and threat model",
          "Digital L∞ perturbations of the uploaded full-resolution image, ε ∈ {1, 2, 4, 8}/255 on the [0, 1] scale, "
          "rounded to uint8; white-box, transfer and adaptive attacks (`reports/threat_model.md`). "

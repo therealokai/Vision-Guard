@@ -7,6 +7,7 @@ import torch
 
 from src.data.cache import preprocess
 from src.models.detector import CNNDetector
+from src.hf_models import ensure
 from src.utils import ROOT, load_config
 
 
@@ -56,5 +57,6 @@ def load(version: str | None = None, device=None) -> LoadedModel:
     card = json.loads((d / "model.json").read_text())
     pre = load_config(d / "preprocess.yaml")
     assert pre == load_config(ROOT / "configs/preprocess.yaml"), "registry preprocessing differs from the code's preprocessing"
-    det = CNNDetector(card["arch"], d / "model.pt", card["threshold"], temperature=1.0, device=device)
+    weights = ensure(d / "model.pt", card["sha256_model"])  # downloads from Hugging Face if missing; hash must match git
+    det = CNNDetector(card["arch"], weights, card["threshold"], temperature=1.0, device=device)
     return LoadedModel(version, card, det)

@@ -3,11 +3,9 @@
 *Robust PCB defect inspection: CNN + transfer learning → GAN augmentation → adversarial attacks → adversarial defense,
 product MVP, and two bonus stages (U-Net segmentation, RL tile inspection).*
 
-> **Status of the evidence.** Every number below is a **validation** result (pcb1 unless stated), mean ± std over
-> 3 training seeds. The untouched **test set has not been used yet**: the team chose to run the one-time test
-> evaluation (Step 9, `python -m src.step9 run`) at the end. Lines marked **⏳ pending Step 9** must be filled from
-> `reports/final_test.md` after that run. Validation chose epochs, thresholds and REFER bands, so all numbers here are
-> optimistic.
+> **Status of the evidence.** Numbers in §1–§8 are **validation** results (pcb1 unless stated), mean ± std over
+> 3 training seeds. Validation chose epochs, thresholds and REFER bands, so they are optimistic. The untouched **test set
+> was used once** (Step 9, 2026-12-26), after everything was frozen; §9 gives those results and where they differ.
 >
 > **Measured vs proposed.** Tables and "Results" paragraphs are measured. Anything labelled *proposal*, *explanation
 > (not tested)* or *future work* is not.
@@ -172,7 +170,8 @@ Whether the GAN effect on robustness grows or shrinks at 25% / 50% is the most d
 **Strength of evidence.** The clean-performance result rests on 3 seeds × 3 levels × 4 boards and is solid. The
 robustness result rests on 3 seeds on one board, with one weak seed (clean recall 0.81), so it is a promising finding,
 not an established one.
-- ⏳ pending Step 9: re-measure P4+GAN vs P4 under PGD on the test set (`reports/final_test.md`).
+- **Test set (Step 9) confirms it:** PGD-10 recall at ε = 2/255 is 0.90 ± 0.14 for P4+GAN vs 0.14 for P4 and 0.16 for
+  P4_aug; GAN data is again no better than no augmentation for clean accuracy (§9).
 
 **Optional extension (RL)** — see §8.
 
@@ -218,16 +217,31 @@ CPU latency was 3.7 s (oversubscription; fixed).
 
 ## 9. Final test set (Step 9)
 
-⏳ **pending Step 9** — run once by the team: `python -m src.step9 run && python -m src.step9 report`
-→ `reports/final_test.md`. It covers:
-- all Phase 1 / 2 / 4 models;
-- robust_v1's PASS / REFER / FAIL decisions and test ECE;
-- PGD on test;
-- corruptions;
-- product shift (pcb1 models on pcb2–pcb4 vs each board's own baseline);
-- U-Net and RL on test.
+Run once on 2026-12-26 after everything was frozen (`results/test/RUN_ONCE.lock`). Full tables:
+`reports/final_test.md`. pcb1 test: 220 images, 21 defective.
 
-Summarise the headline numbers here and say plainly where test results differ from validation.
+- **Every validation conclusion held.**
+  - C beats scratch and HOG+SVM: PR-AUC 0.991 / 0.961 / 0.847.
+  - P1 is the most accurate clean model (PR-AUC 0.994).
+  - GAN data never beats no augmentation.
+  - Undefended models break at ε = 1/255.
+  - P4 is not robust (0.14), while P4+GAN is: 0.90 ± 0.14 at ε = 2/255, 0.73 at 8/255.
+- **robust_v1 decisions:**
+  - Defective boards: 0 of 21 passed (16 FAIL, 5 REFER).
+  - Good boards: 157 PASS, 41 REFER, 1 FAIL, so 21% of all boards go to a human (validation: 23%).
+  - Test ECE is 0.065 (validation 0.077).
+  - Scratches were never auto-failed; all 3 were referred.
+- **Where test differs from validation:**
+  - HOG+SVM drops the most (0.934 → 0.847).
+  - The adversarially trained families score *higher* clean PR-AUC on test (P4+GAN 0.831 vs 0.778). With 21 defective boards, both are within noise.
+  - U-Net is better on test (Dice 0.51 vs 0.45).
+- **Shift audit:**
+  - Blur σ = 3 makes both P1 and robust_v1 reject every good board.
+  - Brightness +40: P1 rejects 99.5% of good boards, robust_v1 25%.
+  - pcb1 models fail on pcb2–pcb4 (AUROC 0.48–0.81), while each board's own baseline reaches PR-AUC ≥ 0.955. Per-product models are required.
+- **RL on test:** DQN recall 0.35 vs 1.00 for the full-image model; RL stays dropped.
+
+Conclusion: `reports/final_test_conclusion.md`.
 
 ## 10. Commercial section
 
@@ -249,9 +263,9 @@ In short:
 |---|---|---|---|
 | **Non-commercial dataset reuse** | Keep DeepPCB / MVTec AD academic-only; trace VisA attribution and all third-party dependencies | DeepPCB and MVTec AD not used at all. VisA CC BY 4.0, attribution in README, reports, service report and About page; archive hash in `provenance.md`. Library licences read from package metadata (`licenses.md`). | ImageNet-pretrained weights have non-commercial terms. A licence-clean backbone (e.g. the scratch CNN, PR-AUC 0.953) or legal review is needed before sale (HUMAN_TASKS). |
 | **Synthetic defects not realistic** | Human QA, nearest-neighbour / memorization screening, untouched real-image evaluation | Memorization screen (none found), duplicate filter, diversity metric, mask checks (`gan_quality_audit.md`); all evaluation on **real** images only; AI first-pass visual review. | Human visual sign-off still pending. Synthetic defects are visibly imperfect (streak texture, independent placement); they help robust training but not clean accuracy. |
-| **Overclaiming attack defense** | Disclose norm/ε, threat model, digital vs physical | Threat model document; L∞, ε ∈ {1,2,4,8}/255 at full resolution, uint8, real service path; white-box, transfer, adaptive and gradient-free attacks; failed hypotheses and post-hoc deviation disclosed. Model card: "No claim of physical-world robustness". | Robustness is one-sided (false-reject attacks still work), bounded, and from one seed on one board. Physical attacks were not tested. ⏳ Test-set confirmation pending. |
-| **Score overconfidence** | Calibrate if practical, add review path, record uncertainty | Temperature scaling (ECE 0.287 → 0.077); REFER band from an explicit cost; uncertainty note on every prediction; calibration explicitly not claimed as a defense. | 23% referral load. Calibration fitted on clean validation (217 images) may not hold under shift or attack. ⏳ Test ECE pending. |
-| **Dataset shift** | Obtain customer pilot images; evaluate new cameras, lighting, product variants before sales | Product profile check (pcb1 only; other products rejected); 5 corruptions measured; pcb2–pcb4 replication; PSI drift monitoring on scores. ⏳ Product-shift audit on test pending. | Blur makes robust_v1 reject 96% of good boards; any new board, camera or lighting needs pilot data and re-validation. |
+| **Overclaiming attack defense** | Disclose norm/ε, threat model, digital vs physical | Threat model document; L∞, ε ∈ {1,2,4,8}/255 at full resolution, uint8, real service path; white-box, transfer, adaptive and gradient-free attacks; failed hypotheses and post-hoc deviation disclosed. Model card: "No claim of physical-world robustness". | Robustness is one-sided (false-reject attacks still work), bounded, and from one seed on one board. Physical attacks were not tested. Test set confirms it (P4+GAN 0.90 at ε = 2/255). |
+| **Score overconfidence** | Calibrate if practical, add review path, record uncertainty | Temperature scaling (ECE 0.287 → 0.077); REFER band from an explicit cost; uncertainty note on every prediction; calibration explicitly not claimed as a defense. | 23% referral load. Calibration fitted on clean validation (217 images) may not hold under shift or attack. Test ECE 0.065, 21% referrals on test. |
+| **Dataset shift** | Obtain customer pilot images; evaluate new cameras, lighting, product variants before sales | Product profile check (pcb1 only; other products rejected); 5 corruptions measured; pcb2–pcb4 replication; PSI drift monitoring on scores. Test audit: pcb1 models fail on pcb2–pcb4 (AUROC 0.48–0.81). | Blur makes robust_v1 reject 96% (val) / 100% (test) of good boards; any new board, camera or lighting needs pilot data and re-validation. |
 | **RL adds artificial complexity** | Enforce the observation budget; compare end-to-end latency with full-frame and heuristic baselines | Budgeted environment with action masking; fixed, random, heuristic and full-image baselines; decision gate applied (§8). | Realised: RL did not beat the baselines and was dropped by the gate; the product uses only the full-image model. No added complexity ships. |
 | **Unsafe autonomous rejection** | Audit logs, operator override, human referral, controlled rollbacks | SQLite audit log, token-protected reviewer override, REFER to a human, versioned registry with one-line rollback (demonstrated); model card: "Not for autonomous rejection". | Reviewer tokens are a demo mechanism (no user management, no TLS); production needs real authentication and an SOP for REFER handling. |
 
@@ -296,4 +310,4 @@ In short:
 10. **Live demo** (`reports/demo_script.md`), with the backup video ready.
 11. **Commercial and risks.** Value, model options, risk register highlights.
 12. **Limits and next steps.** Pilot data, licence-clean backbone, robust training under scarcity.
-    ⏳ Add the test-set headline from Step 9.
+    Test-set headline: 0 of 21 defective boards passed; P4+GAN robustness replicated (0.90 at ε = 2/255).

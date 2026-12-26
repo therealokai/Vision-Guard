@@ -1,0 +1,91 @@
+test: results/phase1/svm/seed0 recall 0.905 PR-AUC 0.847
+test: results/phase1/svm/seed1 recall 0.905 PR-AUC 0.847
+test: results/phase1/svm/seed2 recall 0.905 PR-AUC 0.847
+test: results/phase1/scratch/seed0 recall 0.952 PR-AUC 0.965
+test: results/phase1/scratch/seed1 recall 0.857 PR-AUC 0.933
+test: results/phase1/scratch/seed2 recall 0.952 PR-AUC 0.985
+test: results/phase1/r18_frozen/seed0 recall 1.000 PR-AUC 0.704
+test: results/phase1/r18_frozen/seed1 recall 0.952 PR-AUC 0.607
+test: results/phase1/r18_frozen/seed2 recall 1.000 PR-AUC 0.627
+test: results/phase1/r50_frozen/seed0 recall 1.000 PR-AUC 0.693
+test: results/phase1/r50_frozen/seed1 recall 0.952 PR-AUC 0.687
+test: results/phase1/r50_frozen/seed2 recall 0.952 PR-AUC 0.697
+test: results/phase1/r18_partial/seed0 recall 1.000 PR-AUC 0.985
+test: results/phase1/r18_partial/seed1 recall 1.000 PR-AUC 0.991
+test: results/phase1/r18_partial/seed2 recall 1.000 PR-AUC 0.996
+test: results/phase1/r18_full/seed0 recall 1.000 PR-AUC 1.000
+test: results/phase1/r18_full/seed1 recall 0.952 PR-AUC 0.989
+test: results/phase1/r18_full/seed2 recall 0.952 PR-AUC 0.992
+test: results/phase2/G0_L25/seed0 recall 0.905 PR-AUC 0.961
+test: results/phase2/G0_L25/seed1 recall 0.905 PR-AUC 0.968
+test: results/phase2/G0_L25/seed2 recall 0.905 PR-AUC 0.976
+test: results/phase2/G1_L25/seed0 recall 0.905 PR-AUC 0.931
+test: results/phase2/G1_L25/seed1 recall 0.952 PR-AUC 0.968
+test: results/phase2/G1_L25/seed2 recall 0.952 PR-AUC 0.941
+test: results/phase2/G2_L25/seed0 recall 0.905 PR-AUC 0.966
+test: results/phase2/G2_L25/seed1 recall 0.952 PR-AUC 0.961
+test: results/phase2/G2_L25/seed2 recall 0.905 PR-AUC 0.978
+test: results/phase2/G0_L50/seed0 recall 0.905 PR-AUC 0.996
+test: results/phase2/G0_L50/seed1 recall 0.952 PR-AUC 0.992
+test: results/phase2/G0_L50/seed2 recall 0.905 PR-AUC 0.988
+test: results/phase2/G1_L50/seed0 recall 1.000 PR-AUC 0.979
+test: results/phase2/G1_L50/seed1 recall 1.000 PR-AUC 0.994
+test: results/phase2/G1_L50/seed2 recall 1.000 PR-AUC 0.992
+test: results/phase2/G2_L50/seed0 recall 0.905 PR-AUC 0.945
+test: results/phase2/G2_L50/seed1 recall 0.952 PR-AUC 0.985
+test: results/phase2/G2_L50/seed2 recall 0.952 PR-AUC 0.978
+test: results/phase2/G0_L100/seed0 recall 0.905 PR-AUC 0.996
+test: results/phase2/G0_L100/seed1 recall 0.952 PR-AUC 0.976
+test: results/phase2/G0_L100/seed2 recall 0.952 PR-AUC 0.988
+test: results/phase2/G1_L100/seed0 recall 1.000 PR-AUC 1.000
+test: results/phase2/G1_L100/seed1 recall 1.000 PR-AUC 1.000
+test: results/phase2/G1_L100/seed2 recall 1.000 PR-AUC 1.000
+test: results/phase2/G2_L100/seed0 recall 0.952 PR-AUC 0.978
+test: results/phase2/G2_L100/seed1 recall 0.952 PR-AUC 0.952
+test: results/phase2/G2_L100/seed2 recall 0.952 PR-AUC 0.962
+test: results/phase4/P4/seed0 recall 0.952 PR-AUC 0.982
+test: results/phase4/P4/seed1 recall 0.857 PR-AUC 0.655
+test: results/phase4/P4/seed2 recall 1.000 PR-AUC 0.784
+test: results/phase4/P4_GAN/seed0 recall 1.000 PR-AUC 0.775
+test: results/phase4/P4_GAN/seed1 recall 0.762 PR-AUC 0.870
+test: results/phase4/P4_GAN/seed2 recall 1.000 PR-AUC 0.848
+test: results/phase4/P4_aug/seed0 recall 0.714 PR-AUC 0.716
+test: results/phase4/P4_aug/seed1 recall 0.667 PR-AUC 0.915
+test: results/phase4/P4_aug/seed2 recall 0.857 PR-AUC 0.647
+test: results/phase4/P4W_GAN/seed0 recall 0.476 PR-AUC 0.523
+test: results/phase4/P4W_GAN/seed1 recall 0.810 PR-AUC 0.945
+test: results/phase4/P4W_GAN/seed2 recall 0.905 PR-AUC 0.954
+test: results/phase4/Caug/seed0 recall 0.952 PR-AUC 0.987
+test: results/phase4/Caug/seed1 recall 0.952 PR-AUC 0.978
+test: results/phase4/Caug/seed2 recall 0.952 PR-AUC 0.958
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+loading 220 full-resolution validation images
+P1_s0 white-box done, 124s
+P1_s1 white-box done, 251s
+P1_s2 white-box done, 376s
+P2_s0 white-box done, 504s
+P2_s1 white-box done, 630s
+P2_s2 white-box done, 758s
+P4_s0 white-box done, 886s
+P4_s1 white-box done, 1015s
+P4_s2 white-box done, 1107s
+P4G_s0 white-box done, 1199s
+P4G_s1 white-box done, 1290s
+P4G_s2 white-box done, 1381s
+P4aug_s0 white-box done, 1470s
+P4aug_s1 white-box done, 1558s
+P4aug_s2 white-box done, 1644s
+P4WG_s0 white-box done, 1731s
+P4WG_s1 white-box done, 1818s
+P4WG_s2 white-box done, 1905s
+saved 19800 rows
+test: results/extra/pcb2/phase1/r18_full/seed0 recall 0.857 PR-AUC 0.955
+test: results/extra/pcb2/phase1/r18_full/seed1 recall 0.952 PR-AUC 0.991
+test: results/extra/pcb2/phase1/r18_full/seed2 recall 0.952 PR-AUC 0.994
+test: results/extra/pcb3/phase1/r18_full/seed0 recall 1.000 PR-AUC 0.980
+test: results/extra/pcb3/phase1/r18_full/seed1 recall 1.000 PR-AUC 0.984
+test: results/extra/pcb3/phase1/r18_full/seed2 recall 1.000 PR-AUC 0.988
+test: results/extra/pcb4/phase1/r18_full/seed0 recall 1.000 PR-AUC 0.995
+test: results/extra/pcb4/phase1/r18_full/seed1 recall 1.000 PR-AUC 1.000
+test: results/extra/pcb4/phase1/r18_full/seed2 recall 1.000 PR-AUC 1.000
+Step 9 done

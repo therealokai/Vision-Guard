@@ -176,8 +176,8 @@ app/ results/ reports/ models/registry/ notebooks/ tests/ Dockerfile README.md
 - [x] Repeat key experiments on all four VisA PCB subsets.
 
 ## Step 9 — Final evaluation  [REQUIRED]
-- [ ] Run every final model ONCE on the untouched test set.
-- [ ] Audit shifts across PCB subsets / defect types where data allows.
+- [x] Run every final model ONCE on the untouched test set. (2026-12-26; reports/final_test.md)
+- [x] Audit shifts across PCB subsets / defect types where data allows.
 
 ## Step 10 — Report and delivery  [REQUIRED]
 - [x] Final report: per phase → hypothesis, ablation, fixed protocol, results, conclusion.

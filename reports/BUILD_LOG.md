@@ -408,9 +408,30 @@ It never shows the label. The agent is a DQN with action masking, a replay buffe
 
 **Read more.** `reports/phase5_rl.md` (conclusion: `reports/phase5_conclusion.md`).
 
-## Step 9 — Final test evaluation (deferred to the team)
+## Step 9 — Final test evaluation (run once, 2026-12-26)
 
-At the team's request, the one-time test evaluation was **not** run during the build; the test set is still untouched (`results/test/` does not exist). The script is ready and covers every final family, including the Phase 4 amendment families. Run it once with `python -m src.step9 run && python -m src.step9 report` (`--resume` only after a crash). Then fill the ⏳ lines in `FINAL_REPORT.md` and the placeholder in `commercial.md`. See `HUMAN_TASKS.md`.
+**What we did.** We ran every frozen model once on the untouched pcb1 test split: 220 images, 21 defective. It took 35 minutes, and the lock file `results/test/RUN_ONCE.lock` records the start and finish. Nothing was tuned afterwards. The run covered:
+- the Phase 1, 2 and 4 families (3 seeds each);
+- robust_v1's PASS / REFER / FAIL decisions and its ECE;
+- PGD at 4 values of ε;
+- 5 image corruptions;
+- product shift (pcb1 models on pcb2–pcb4);
+- the U-Net and RL bonus stages.
+
+**What we found.** Every validation conclusion held:
+- GAN data did not improve clean accuracy.
+- P4+GAN is robust (PGD recall 0.90 at ε = 2/255), while P4 (0.14) and P4_aug (0.16) are not.
+- robust_v1 passed none of the 21 defective boards and referred 21% of all boards to a human.
+- Blur still makes both models reject every good board.
+- pcb1 models do not transfer to the other boards.
+
+**Read more.** `reports/final_test.md`, `reports/final_test_conclusion.md`, and `FINAL_REPORT.md` §9.
+
+## Hugging Face weights (2026-12-26)
+
+**What we built.** `src/hf_models.py` uploads or downloads the weights to and from a Hugging Face model repo, using the same paths as this project. `download` fetches only the deployed models (about 90 MB); `download --what all` fetches every checkpoint (about 4.6 GB).
+
+When a deployed model is missing, the service fetches it on its own. It refuses the file unless the SHA-256 matches the model card committed in git, so a tampered upload cannot be loaded. `tests/test_hf_models.py` covers that check.
 
 ## Step 10 — Report and delivery
 

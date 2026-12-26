@@ -35,6 +35,18 @@ python -m src.data.prepare --subsets pcb1 pcb2 pcb3 pcb4   # inventory + splits 
 python -m src.data.cache --subsets pcb1                    # 384x384 cache used for training
 ```
 
+## 2b. Pre-trained weights (no retraining needed)
+
+All weights are on Hugging Face: https://huggingface.co/TheRealOKAI/visionguard-models (paths mirror this repo).
+
+```bash
+python -m src.hf_models download              # deployed models only (~90 MB): enough for the API, dashboard and Docker demo
+python -m src.hf_models download --what all   # every trained checkpoint (~4.6 GB): regenerate reports / Step 9 without training
+```
+
+The service also downloads a missing deployed model by itself on first start. Every downloaded model must match the SHA-256
+recorded in `models/registry/<version>/model.json` (committed in git), or it is refused. Use another repo with `VG_HF_REPO=user/repo`.
+
 ## 3. Reproduce the experiments (GPU times on the RTX 5060)
 
 | Step | Command | Time |

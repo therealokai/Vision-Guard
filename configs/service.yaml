@@ -1,5 +1,6 @@
 # Service configuration. ROLLBACK = change active_version to a previous registry version and restart.
 active_version: robust_v1          # models/registry/<version>/
+hf_repo: TheRealOKAI/visionguard-models   # Hugging Face repo with the weights (override with env VG_HF_REPO)
 fallback_version: baseline_v1      # used only if active_version is missing (logged loudly)
 db_path: results/service/audit.db
 max_upload_mb: 20

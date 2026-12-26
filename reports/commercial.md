@@ -28,7 +28,8 @@ and a signed-off threshold. That package is a sellable service in itself.
 
 ## Reality check (why this is not yet a product)
 - **Public benchmark ≠ factory.** One board type (VisA pcb1), one fixed camera and pose, ~100 defective images.
-  Transfer to other boards is measured in the shift audit (`reports/final_test.md`) — RESULT TO BE FILLED IN AFTER STEP 9.
+  Transfer to other boards fails: on the test audit, pcb1 models reach only AUROC 0.48–0.81 on pcb2–pcb4, while each
+  board's own model reaches PR-AUC ≥ 0.955 (`reports/final_test.md`). Every new product needs its own model and validation.
 - **Small evidence base.** ~21 defective images per validation/test split; every recall figure has wide intervals.
 - **Rights.** VisA is CC BY 4.0 (commercial use with attribution), but the ImageNet-pretrained weights have
   non-commercial terms — needs legal review or a licence-clean backbone (`reports/licenses.md`).

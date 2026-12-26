@@ -6,3 +6,4 @@ results/**/*.pt
 *.db
 *.pdf
 results/service/docker_build.log
+.cache/

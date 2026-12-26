@@ -1,0 +1,35 @@
+targets:
+  P1_s0: results/phase1/r18_full/seed0
+  P1_s1: results/phase1/r18_full/seed1
+  P1_s2: results/phase1/r18_full/seed2
+  P2_s0: results/phase2/G2_L100/seed0
+  P2_s1: results/phase2/G2_L100/seed1
+  P2_s2: results/phase2/G2_L100/seed2
+  P4_s0: results/phase4/P4/seed0
+  P4_s1: results/phase4/P4/seed1
+  P4_s2: results/phase4/P4/seed2
+  P4G_s0: results/phase4/P4_GAN/seed0
+  P4G_s1: results/phase4/P4_GAN/seed1
+  P4G_s2: results/phase4/P4_GAN/seed2
+  P4aug_s0: results/phase4/P4_aug/seed0
+  P4aug_s1: results/phase4/P4_aug/seed1
+  P4aug_s2: results/phase4/P4_aug/seed2
+  P4WG_s0: results/phase4/P4W_GAN/seed0
+  P4WG_s1: results/phase4/P4W_GAN/seed1
+  P4WG_s2: results/phase4/P4W_GAN/seed2
+surrogates:
+  same_arch: results/phase1/r18_full/seed0
+  diff_arch: results/phase1/scratch/seed0
+eps255:
+- 1
+- 2
+- 4
+- 8
+pgd_steps: 10
+pgd_step_size: eps/4
+pgd_random_start: true
+pgd50_eps255: 4
+norm: Linf, full-resolution [0,1], rounded to uint8
+eval_path: uint8 -> cv2.INTER_AREA 384 -> model -> frozen val threshold
+split: pcb1 test
+quick: true
