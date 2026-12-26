@@ -430,3 +430,22 @@ At the team's request, Claude did **not** run the one-time test evaluation; the 
 - recording the backup demo video;
 - choosing robust_v1 or baseline_v1 for deployment;
 - reviewing the commercial section.
+
+## Fix (2026-12-26) — dashboard crashed when inspecting a board in Docker
+
+**What the team saw.** In the Docker dashboard, inspecting a board printed `RuntimeError: Expected ASGI message 'http.response.start', but got 'http.response.body'` in the terminal.
+
+**Why our checks missed it.** Step 6 tested the dashboard only by checking that the page loaded (HTTP 200). The API was tested end to end with `curl`, but nobody uploaded a board through the dashboard in a browser. That was a gap in our testing.
+
+**Causes (two).**
+1. `requirements.txt` did not pin `starlette`, so the Docker build installed the newest version (1.11.2). Streamlit 1.58's web server builds on Starlette's gzip middleware and breaks with that version. The conda env we tested in had 1.3.1, so it never showed the error. Fix: pin `starlette==1.3.1`.
+2. Streamlit's "magic" feature could not parse a multi-line `(st.success(...) if ... else st.error(...))` expression in the reviewer-feedback code, and logged a `SyntaxError`. Fix: we rewrote it as a plain `if/else`. We also replaced the deprecated `use_container_width`.
+
+**How it is verified now.** `scripts/e2e_dashboard.py` drives a real Chrome through the whole demo:
+- a FAIL board (0.140), a PASS board (0.051) and a REFER board (0.055);
+- a wrong token is refused with 403;
+- feedback is recorded;
+- the report downloads;
+- the History, Monitoring and About pages open.
+
+It also fails if the dashboard container logs any server error. After the image was rebuilt, it passed 3 runs in a row. Before the fix, the same test logged the error 7 times. `pytest`: 16 passed.

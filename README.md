@@ -64,6 +64,10 @@ and throughput with 1 and 4 clients (`python -m src.service.benchmark --url ... 
 docker compose up --build        # API on http://localhost:8000 (docs at /docs), dashboard on http://localhost:8501
 ```
 
+**Check the whole demo in a real browser** (after `docker compose up`): `python scripts/e2e_dashboard.py`. It uploads a
+FAIL, a PASS and a REFER board, refuses a wrong reviewer token, records feedback, downloads the report, opens every page,
+and fails if the dashboard logs any server error. Needs `playwright` and Chrome (dev only, not in `requirements.txt`).
+
 Demo reviewer token: `demo-token` (set in `docker-compose.yml`; change it for any real use).
 
 **Without Docker:**

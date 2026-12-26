@@ -51,7 +51,7 @@ if page == "Inspect":
         a.write(f"PASS < {t['t_low']:.3f} ≤ REFER < {t['t_high']:.3f} ≤ FAIL · model `{res['model_version']}` · "
                 f"{res['latency_ms']:.0f} ms · ID `{res['image_id']}`")
         a.info(res["uncertainty_note"])
-        b.image(base64.b64decode(res["heatmap"]), caption="Approximate heatmap (Grad-CAM × score)", use_container_width=True)
+        b.image(base64.b64decode(res["heatmap"]), caption="Approximate heatmap (Grad-CAM × score)", width="stretch")
         b.caption(res["heatmap_note"])
         st.subheader("Reviewer decision")
         note = st.text_input("Note (optional)")
@@ -60,8 +60,10 @@ if page == "Inspect":
             if col.button(label):
                 fr = api("POST", "/feedback", json={"image_id": res["image_id"], "reviewer_verdict": verdict, "note": note},
                          headers={"X-Reviewer-Token": token})
-                (st.success(f"Recorded by {fr.json()['reviewer']}") if fr.status_code == 200
-                 else st.error(f"Not recorded ({fr.status_code}): {fr.json().get('detail')}"))
+                if fr.status_code == 200:
+                    st.success(f"Recorded by {fr.json()['reviewer']}")
+                else:
+                    st.error(f"Not recorded ({fr.status_code}): {fr.json().get('detail')}")
         rep = api("GET", f"/report/{res['image_id']}")
         o3.download_button("Download report (HTML)", rep.content, file_name=f"visionguard_{res['image_id']}.html", mime="text/html")
 
@@ -70,7 +72,7 @@ elif page == "History":
     df = pd.DataFrame(api("GET", "/history", params={"limit": 500}).json())
     st.caption("Stored: image ID, SHA-256 of the file (no file names, no image pixels), model version, thresholds, score, "
                "verdict, latency, timestamp and reviewer feedback.")
-    st.dataframe(df, use_container_width=True)
+    st.dataframe(df, width="stretch")
 
 elif page == "Monitoring":
     st.header("Monitoring")
