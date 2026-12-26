@@ -2,7 +2,7 @@
 
 ## Context
 Build the VisionGuard AI MSc capstone: a robust PCB defect-inspection system.
-Read the attached brief (VisionGuard_AI_MSc_Capstone_Project.pdf) — it is the source of truth.
+Read the attached brief (VisionGuard_AI_MSc_Capstone_Project.pdf, course material, not included in this repository) — it is the source of truth.
 Goal: best grade. Do every REQUIRED item, then BONUS items in the order listed.
 Work step by step. After each step, run it, check the "Done when" condition, and commit.
 

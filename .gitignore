@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 results/**/*.pt
 *.db
+*.pdf
+results/service/docker_build.log

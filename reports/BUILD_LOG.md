@@ -4,7 +4,7 @@ This file is for the team. For each step it explains **what was built, why it wa
 went wrong and how we fixed it, and what it means for later steps**. The detailed numbers live in the
 per-phase reports linked from each section; this log is the story that connects them.
 
-- Brief (source of truth): `VisionGuard_AI_MSc_Capstone_Project.pdf`
+- Brief (source of truth): `VisionGuard_AI_MSc_Capstone_Project.pdf` (course material, not included in this repository)
 - Task list we follow (with our additions): `vision-guard.md`
 - Every step is a separate git commit, so `git log` shows the same order as this file.
 - **What the team must do by hand:** [`HUMAN_TASKS.md`](HUMAN_TASKS.md).
