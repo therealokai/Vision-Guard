@@ -35,6 +35,8 @@ TARGETS_P4 = {**{f"P4_s{s}": f"results/phase4/P4/seed{s}" for s in range(3)},
               **{f"Caug_s{s}": f"results/phase4/Caug/seed{s}" for s in range(3)},
               **{f"P4aug_s{s}": f"results/phase4/P4_aug/seed{s}" for s in range(3)},
               **{f"P4WG_s{s}": f"results/phase4/P4W_GAN/seed{s}" for s in range(3)}}
+# GAN sensitivity analysis (strict synthetic set): validation only, clean + PGD-10 (test was used once in Step 9)
+TARGETS_SENS = {f"P4Gs_s{s}": f"results/sens_gan/P4_GANs/seed{s}" for s in range(3)}
 
 
 def family(target_name):
@@ -156,5 +158,9 @@ def main(TARGETS=TARGETS, out_dir="results/phase3", subset="pcb1", quick=False, 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase4", action="store_true", help="attack the Phase 4 models (P4, P4+GAN, C-aug)")
+    ap.add_argument("--sens", action="store_true", help="GAN sensitivity analysis: strict P4+GAN, validation, PGD-10")
     a = ap.parse_args()
-    main(TARGETS_P4, "results/phase4/attacks") if a.phase4 else main()
+    if a.sens:
+        main(TARGETS_SENS, "results/sens_gan/attacks", quick=True)
+    else:
+        main(TARGETS_P4, "results/phase4/attacks") if a.phase4 else main()

@@ -203,10 +203,93 @@ def build(subset, level, n_gen=2000):
     return rep
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# STRICT variant (sensitivity analysis, 2026-12-26), pre-specified after two visual reviews found invisible defects,
+# rotated pins and type/location mismatches. Differences from build():
+#  (1) GAN retrained WITHOUT 90-degree rotations in DiffAugment (rotations leaked into the generator);
+#  (2) visibility: colour contrast between mask pixels and a 4-px ring around the mask must be >= the 5th
+#      percentile of the same statistic on REAL training patches;
+#  (3) each kept sample is pasted where its nearest real patch (identity or horizontal flip) sits, so defect type,
+#      background and board location agree.
+# Same data, iterations, seeds, audit and synthetic ratio. Results are validation-only (test used once in Step 9).
+
+def visibility(p):
+    """(N,4,64,64) [-1,1] -> contrast (0-255 RGB distance) between mean colour inside the mask and a 4-px ring."""
+    out = []
+    for x in p:
+        rgb, m = to_img(x)
+        if m.sum() == 0:
+            out.append(0.0); continue
+        ring = cv2.dilate(m.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & ~m
+        if ring.sum() == 0:
+            out.append(0.0); continue
+        out.append(float(np.linalg.norm(rgb[m].astype(float).mean(0) - rgb[ring].astype(float).mean(0))))
+    return np.array(out)
+
+
+def composite_matched(fake_kept, match_idx, centres, src_gray, subset, n_out, seed):
+    """Like composite(), but sample j is pasted at the location of ITS matched real defect (match_idx[j])."""
+    rng = np.random.default_rng(seed)
+    X, y, _, _ = load(subset, "train")
+    normals = X[y == 0].permute(0, 2, 3, 1).numpy()
+    H, W = normals.shape[1:3]
+    outX, outM, resps = [], [], []
+    for k in range(n_out):
+        bg = normals[rng.integers(len(normals))].copy()
+        j = rng.integers(len(fake_kept))
+        rgb, m = to_img(fake_kept[j])
+        src_i, sy, sx_ = centres[match_idx[j]]
+        f, resp = align(src_gray[src_i], cv2.cvtColor(bg, cv2.COLOR_RGB2GRAY).astype(np.float32))
+        resps.append(resp)
+        cy, cx = (np.array(f(sy, sx_)) + rng.integers(-4, 5, 2)).astype(int)
+        t, l = int(np.clip(cy - P // 2, 0, H - P)), int(np.clip(cx - P // 2, 0, W - P))
+        alpha = cv2.GaussianBlur(m.astype(np.float32), (5, 5), 0)[..., None]
+        roi = bg[t:t + P, l:l + P].astype(np.float32)
+        bg[t:t + P, l:l + P] = (alpha * rgb + (1 - alpha) * roi).round().astype(np.uint8)
+        full = np.zeros((H, W), np.uint8); full[t:t + P, l:l + P] = m
+        outX.append(bg); outM.append(full)
+    return np.stack(outX), np.stack(outM), float(np.median(resps))
+
+
+def build_strict(subset, level, n_gen=2000):
+    out = ROOT / f"results/phase2/gan_L{level}_strict"
+    real, centres, max_area, n_imgs, src_gray = extract(subset, level)
+    hist = train(real, out, iters=GAN_ITERS, rot=False)
+    g = G().cuda(); g.load_state_dict(torch.load(out / "generator.pt")); g.eval()
+    torch.manual_seed(1)
+    with torch.no_grad():
+        fake = torch.cat([g(torch.randn(500, Z, device="cuda")).cpu() for _ in range(n_gen // 500)])
+    keep, rep = audit(real, fake, max_area)
+    vis_thr = float(np.percentile(visibility(real), 5))
+    ok_vis = visibility(fake) >= vis_thr
+    keep2 = keep & ok_vis
+    kf = fake[torch.from_numpy(keep2)]
+    n = len(real); cand = torch.cat([real, real.flip(3)])          # identity or horizontal flip only
+    a, b = kf.flatten(1).cuda(), cand.flatten(1).cuda()
+    nn = torch.cat([torch.cdist(a[i:i + 256], b).argmin(1).cpu() for i in range(0, len(a), 256)]).numpy()
+    flipped, ridx = nn // n, nn % n
+    fixed = torch.stack([x.flip(2) if f else x for x, f in zip(kf, flipped)])
+    n_out = SYNTH_PER_REAL * n_imgs
+    sx, sm, resp = composite_matched(fixed, ridx, centres, src_gray, subset, n_out, seed=level)
+    np.savez_compressed(ROOT / f"data/synth/{subset}_L{level}_strict.npz", X=sx, M=sm)
+    rep.update({"level": level, "rot_aug": False, "gan_train_time_s": hist["train_time_s"], "visibility_threshold": vis_thr,
+                "removed_by_visibility": int((keep & ~ok_vis).sum()), "kept_strict": int(keep2.sum()),
+                "n_composited": n_out, "alignment_median_response": resp, "n_real_patches": n})
+    (out / "audit.json").write_text(json.dumps(rep, indent=2))
+    grid(real, fake[:48], keep2[:48].tolist(), out / "grid.png", f"{subset} STRICT GAN, {level}% training defects")
+    fig, ax = plt.subplots(2, 4, figsize=(20, 10))
+    for i, a_ in enumerate(ax.flat):
+        a_.imshow(sx[i]); a_.contour(sm[i], levels=[0.5], colors="yellow", linewidths=0.8); a_.axis("off")
+    fig.suptitle(f"STRICT composites ({level}% level); yellow = synthetic mask"); fig.tight_layout()
+    fig.savefig(out / "composites.png", dpi=80); plt.close(fig)
+    print(json.dumps({k: rep[k] for k in ("level", "kept", "removed_by_visibility", "kept_strict", "alignment_median_response")}))
+    return rep
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--subset", default="pcb1")
     ap.add_argument("--levels", nargs="+", type=int, default=[25, 50, 100])
+    ap.add_argument("--strict", action="store_true", help="sensitivity variant (reuses the trained GANs)")
     a = ap.parse_args()
     for L in a.levels:
-        build(a.subset, L)
+        build_strict(a.subset, L) if a.strict else build(a.subset, L)

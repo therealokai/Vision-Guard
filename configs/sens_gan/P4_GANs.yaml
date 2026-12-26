@@ -1,0 +1,11 @@
+experiment: sens_gan
+name: P4_GANs
+subset: pcb1
+arch: r18_full
+aug: standard
+synthetic: data/synth/pcb1_L100_strict.npz   # STRICT synthetic set (sensitivity analysis)
+epochs: 30
+batch_size: 16
+lr: 1.0e-4
+weight_decay: 1.0e-4
+adv: {eps255: 4, steps: 7, step255: 1, mix: 0.5, ramp_epochs: 5}   # PGD adversarial training (exact settings)

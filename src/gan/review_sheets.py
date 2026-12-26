@@ -1,7 +1,7 @@
 """High-resolution review sheets for the human GAN review.
 
 Shows the SAME first 48 generated samples as grid.png (seed 1), each plain and with its mask, plus real reference patches.
-Run: python -m src.gan.review_sheets  -> results/phase2/gan_L{25,50,100}/review_{real,gen_0,gen_1}.png
+Run: python -m src.gan.review_sheets [--strict]  -> results/phase2/gan_L{25,50,100}/review_{real,gen_0,gen_1}.png
 """
 import matplotlib
 import numpy as np
@@ -30,9 +30,10 @@ def sheet(items, labels, path, title):
     fig.suptitle(title, fontsize=12); fig.tight_layout(); fig.savefig(path, dpi=80); plt.close(fig)
 
 
-def main():
+def main(suffix=""):
+    """suffix="_strict" renders the strict (rotation-free) GANs."""
     for L in (25, 50, 100):
-        out = ROOT / f"results/phase2/gan_L{L}"
+        out = ROOT / f"results/phase2/gan_L{L}{suffix}"
         real, _, max_area, _, _ = extract("pcb1", L)
         g = G().cuda(); g.load_state_dict(torch.load(out / "generator.pt")); g.eval()
         torch.manual_seed(1)  # same seed and first batch as build.py -> identical samples to grid.png
@@ -48,4 +49,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main("_strict" if "--strict" in sys.argv else "")

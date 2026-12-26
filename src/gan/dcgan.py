@@ -48,11 +48,13 @@ class D(nn.Module):
         return self.net(x).view(-1)
 
 
-def diffaug(x):
-    """Same random transform family for real and fake. x (N,4,64,64) in [-1,1]."""
+def diffaug(x, rot=True):
+    """Same random transform family for real and fake. x (N,4,64,64) in [-1,1].
+    rot=False (strict variant): no 90-degree rotations. Rotations applied with p=1 'leak' into the generator
+    (Karras et al. 2020, ADA), which produced horizontal pins in the original GANs (visual review)."""
     n = x.shape[0]
-    k = int(torch.randint(4, (1,)))
-    x = torch.rot90(x, k, (2, 3))
+    if rot:
+        x = torch.rot90(x, int(torch.randint(4, (1,))), (2, 3))
     if torch.rand(1) < 0.5:
         x = x.flip(3)
     rgb, m = x[:, :3], x[:, 3:]
@@ -66,7 +68,7 @@ def diffaug(x):
     return x[:, :, i:i + 64, j:j + 64]
 
 
-def train(patches: torch.Tensor, out_dir, iters=6000, bs=64, seed=0, dev="cuda") -> dict:
+def train(patches: torch.Tensor, out_dir, iters=6000, bs=64, seed=0, dev="cuda", rot=True) -> dict:
     """patches: (N,4,64,64) float in [-1,1]. Saves generator.pt, discriminator.pt, losses.json, loss plot."""
     torch.manual_seed(seed); np.random.seed(seed)
     g, d = G().to(dev), D().to(dev)
@@ -79,10 +81,10 @@ def train(patches: torch.Tensor, out_dir, iters=6000, bs=64, seed=0, dev="cuda")
     for it in range(iters):
         real = real_all[torch.randint(len(real_all), (bs,), device=dev)]
         fake = g(torch.randn(bs, Z, device=dev))
-        lr_, lf_ = d(diffaug(real)), d(diffaug(fake.detach()))
+        lr_, lf_ = d(diffaug(real, rot)), d(diffaug(fake.detach(), rot))
         ld = F.softplus(-lr_).mean() + F.softplus(lf_).mean()          # non-saturating GAN loss
         od.zero_grad(set_to_none=True); ld.backward(); od.step()
-        lg = F.softplus(-d(diffaug(fake))).mean()
+        lg = F.softplus(-d(diffaug(fake, rot))).mean()
         og.zero_grad(set_to_none=True); lg.backward(); og.step()
         if it % 50 == 0:
             hist["it"].append(it); hist["d_loss"].append(ld.item()); hist["g_loss"].append(lg.item())
@@ -91,7 +93,7 @@ def train(patches: torch.Tensor, out_dir, iters=6000, bs=64, seed=0, dev="cuda")
     torch.save(g.state_dict(), out_dir / "generator.pt")
     torch.save(d.state_dict(), out_dir / "discriminator.pt")
     hist["train_time_s"] = time.perf_counter() - t0
-    hist["n_patches"], hist["iters"], hist["seed"] = len(patches), iters, seed
+    hist["n_patches"], hist["iters"], hist["seed"], hist["rot_aug"] = len(patches), iters, seed, rot
     (out_dir / "losses.json").write_text(json.dumps(hist))
     fig, ax = plt.subplots(1, 2, figsize=(11, 3.5))
     ax[0].plot(hist["it"], hist["d_loss"], label="D loss"); ax[0].plot(hist["it"], hist["g_loss"], label="G loss")
