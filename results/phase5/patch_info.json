@@ -1,0 +1,18 @@
+{
+  "ms_patch_call": 1.5862437299801968,
+  "ms_full_image_call": 2.8040999099903274,
+  "tau_fallback": 0.9973632395267487,
+  "tile_level_val": {
+    "auroc": 0.9648237303929181,
+    "pr_auc": 0.670504132008297
+  },
+  "image_level_val_maxpool": {
+    "auroc": 0.9933187560738581,
+    "pr_auc": 0.946190445588942
+  },
+  "image_level_train_oof_maxpool": {
+    "auroc": 0.9305248853405809,
+    "pr_auc": 0.7137169999534932
+  },
+  "init": "robust_v1"
+}
