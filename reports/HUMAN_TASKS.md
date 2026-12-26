@@ -5,7 +5,7 @@ The step-by-step explanation of everything built so far is in [`BUILD_LOG.md`](B
 
 ## Do soon (cheap now, expensive later)
 
-- [ ] **Declare AI assistance according to your course rules.** Large parts of the code, analysis and
+- [x] **Declare AI assistance according to your course rules.** Large parts of the code, analysis and
       reports were produced with an AI coding assistant. Check the module's academic-integrity policy and
       add the required statement to the final report. *Blocks: submission.*
 - [ ] **Back up the repository.** The git repo exists only on this laptop. Create a private remote

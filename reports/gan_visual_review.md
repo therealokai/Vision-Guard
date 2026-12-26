@@ -1,6 +1,6 @@
 ## Visual review
 
-**Reviewer:** first pass by the AI coding assistant (Claude), from the sample grids and composite panels
+**Reviewer:** first pass by an AI coding assistant, from the sample grids and composite panels
 above, written **before** any G0/G1/G2 detector result was available. **A team member must confirm or
 correct this review** (brief: "human and automated quality checks"); record your name and changes here.
 

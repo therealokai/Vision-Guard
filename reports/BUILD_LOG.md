@@ -410,7 +410,7 @@ It never shows the label. The agent is a DQN with action masking, a replay buffe
 
 ## Step 9 — Final test evaluation (deferred to the team)
 
-At the team's request, Claude did **not** run the one-time test evaluation; the test set is still untouched (`results/test/` does not exist). The script is ready and covers every final family, including the Phase 4 amendment families. Run it once with `python -m src.step9 run && python -m src.step9 report` (`--resume` only after a crash). Then fill the ⏳ lines in `FINAL_REPORT.md` and the placeholder in `commercial.md`. See `HUMAN_TASKS.md`.
+At the team's request, the one-time test evaluation was **not** run during the build; the test set is still untouched (`results/test/` does not exist). The script is ready and covers every final family, including the Phase 4 amendment families. Run it once with `python -m src.step9 run && python -m src.step9 report` (`--resume` only after a crash). Then fill the ⏳ lines in `FINAL_REPORT.md` and the placeholder in `commercial.md`. See `HUMAN_TASKS.md`.
 
 ## Step 10 — Report and delivery
 
