@@ -7,6 +7,7 @@ stages (U-Net segmentation, RL tile inspection).
 
 | Read this | For |
 |---|---|
+| [`project-breakdown.md`](project-breakdown.md) | the whole project explained in depth: requirements, every model, every choice and why, diagrams |
 | [`reports/FINAL_REPORT.md`](reports/FINAL_REPORT.md) | the full write-up: hypotheses, results, research question, commercial section, risks |
 | [`reports/BUILD_LOG.md`](reports/BUILD_LOG.md) | what was built in each step, why, and what went wrong |
 | [`reports/HUMAN_TASKS.md`](reports/HUMAN_TASKS.md) | what the team still has to do by hand |
