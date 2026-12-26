@@ -119,6 +119,17 @@ def health():
     return {"status": "ok", "model_version": MODEL.version, "products": MODEL.products}
 
 
+@app.get("/model")
+def model_info():
+    """Public facts about the active model version (for the web UI's About page)."""
+    c = MODEL.card
+    lo, hi = MODEL.band
+    return {"version": MODEL.version, "arch": c.get("arch"), "family": c.get("family"), "seed": c.get("seed"),
+            "products": MODEL.products, "raw_threshold": c["threshold"], "temperature": c.get("temperature", 1.0),
+            "t_low": lo, "t_high": hi, "threshold_rule": c.get("threshold_rule"), "refer_rule": c.get("refer_rule"),
+            "sha256_model": c.get("sha256_model")}
+
+
 @app.post("/predict", response_model=InspectionResult)
 async def predict(file: UploadFile = File(...), product: str = Form("pcb1"), image_id: str | None = Form(None)):
     t0 = time.perf_counter()

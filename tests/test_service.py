@@ -69,3 +69,9 @@ def test_feedback_history_report_monitoring():
     assert rep.status_code == 200 and "attachment" in rep.headers["content-disposition"] and "confirmed melt" in rep.text
     m = client.get("/monitoring").json()
     assert m["with_feedback"] >= 1 and m["n_inspections"] >= 1
+
+
+def test_model_info():
+    m = client.get("/model").json()
+    assert m["version"] == "baseline_v1" and m["products"] == ["pcb1"] and len(m["sha256_model"]) == 64
+    assert m["t_low"] <= m["t_high"] and m["raw_threshold"] == api.MODEL.card["threshold"]

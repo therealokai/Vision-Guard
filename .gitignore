@@ -9,3 +9,5 @@ results/service/docker_build.log
 .cache/
 TEST-GANs/
 TEST-GANs.zip
+web/node_modules/
+web/dist/

@@ -9,3 +9,4 @@ reports/
 tests/
 *.pdf
 models/gan/
+web/

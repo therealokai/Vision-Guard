@@ -1,6 +1,6 @@
 # Demo script (≈ 6 minutes) + backup video checklist
 
-**Before the demo:** `docker compose up --build` has finished; open http://localhost:8501 (dashboard) and
+**Before the demo:** `docker compose up --build` has finished; open http://localhost:8080 (web UI; the Streamlit dashboard on :8501 works the same way if started with `--profile streamlit`) and
 http://localhost:8000/docs (API). Have three images ready from the pcb1 **test** split (already used once in Step 9, so
 showing them is fine): one clearly defective, one good, and one whose score falls in the REFER band if available
 (`results/test/robust_v1_decisions.csv` lists verdicts). Reviewer token: `demo-token`.

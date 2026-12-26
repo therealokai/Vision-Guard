@@ -11,7 +11,14 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       retries: 12
-  dashboard:
+  web:                                     # DEFAULT UI (React): http://localhost:8080
+    build: ./web
+    image: visionguard-web:1.0
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["8080:80"]
+  dashboard:                               # OPTIONAL Streamlit UI: docker compose --profile streamlit up
+    profiles: ["streamlit"]
     image: visionguard:1.0
     depends_on:
       api: {condition: service_healthy}

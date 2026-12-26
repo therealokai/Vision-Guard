@@ -83,7 +83,7 @@ flowchart TD
     RV --> REG["Model registry<br/>models/registry/ (SHA-256)"]
     BL --> REG
     REG --> API["FastAPI service + SQLite audit log"]
-    API --> UI["Streamlit dashboard"]
+    API --> UI["Web UI (React, default)<br/>+ Streamlit dashboard (optional)"]
     API --> DK["Docker compose"]
     RV --> T9["Step 9: one-time test evaluation"]
     D --> BONUS["Bonus: U-Net, RL tiles, pcb2–pcb4"]
@@ -472,8 +472,10 @@ fetches them.
 
 ```mermaid
 flowchart LR
-    U["Operator / reviewer<br/>browser"] --> DB["Streamlit dashboard<br/>:8501"]
-    DB -- HTTP --> API["FastAPI<br/>:8000"]
+    U["Operator / reviewer<br/>browser"] --> WEB["Web UI, React + nginx<br/>:8080 (default)"]
+    U --> DB["Streamlit dashboard<br/>:8501 (optional)"]
+    WEB -- "/api proxy" --> API["FastAPI<br/>:8000"]
+    DB -- HTTP --> API
     CLI["Other systems<br/>curl / MES"] -- HTTP --> API
     API --> V["Input validation<br/>type · size · dimensions · product"]
     V --> M["Loaded model version<br/>from models/registry/"]
@@ -494,7 +496,8 @@ flowchart LR
 | Heatmap | Grad-CAM × score, labelled "approximate" | Shows where the score came from; it is not a defect mask (the U-Net was not good enough) |
 | Report | Downloadable HTML per inspection | Evidence for a quality record |
 | Monitoring | Counts from reviewer feedback, latency p50/p95, PSI drift of scores against validation | Detects when the production images drift away from the validated setup |
-| Deployment | Docker image + compose (API + dashboard), CPU, `OMP_NUM_THREADS=8` | Runs anywhere; the thread limit fixed a 3.7 s CPU latency caused by oversubscription |
+| User interfaces | **Web UI** (React + TypeScript, served by nginx, default) and the **Streamlit** dashboard (optional); both use the same API | The web UI is the polished product face (themes, team page, decision scale); Streamlit stays as a quick research dashboard |
+| Deployment | Docker images + compose (API + web UI; Streamlit via a profile), CPU, `OMP_NUM_THREADS=8` | Runs anywhere; the thread limit fixed a 3.7 s CPU latency caused by oversubscription |
 
 **Measured latency** (100 real uploads of full-resolution JPEGs): Docker CPU p50 127 ms / p95 209 ms (about 7 images/s);
 local GPU p50 54 ms / p95 61 ms (about 18 images/s).
@@ -642,7 +645,8 @@ Vision-Guard/
 │   ├── phase*_report.py, step8.py, step9.py   report generators (numbers come only from results/)
 │   ├── train_unet.py         bonus U-Net
 │   └── hf_models.py          Hugging Face upload/download with SHA-256 check
-├── app/dashboard.py          Streamlit dashboard
+├── web/                      React + TypeScript web UI (default): blue/dark/light themes, team page; nginx in Docker
+├── app/dashboard.py          Streamlit dashboard (optional UI)
 ├── models/
 │   ├── registry/baseline_v1/ frozen baseline (weights, model.json with thresholds + hash)
 │   ├── registry/robust_v1/   frozen deployed model
@@ -662,7 +666,8 @@ Vision-Guard/
 git clone https://github.com/therealokai/Vision-Guard && cd Vision-Guard
 pip install -r requirements.txt
 python -m src.hf_models download        # deployed models (~90 MB); add --what all for every checkpoint
-docker compose up --build               # API http://localhost:8000/docs · dashboard http://localhost:8501
+docker compose up --build               # web UI http://localhost:8080 · API http://localhost:8000/docs
+docker compose up --build api dashboard # or the Streamlit UI on http://localhost:8501
 ```
 
 - **Reviewer token for the demo:** `demo-token`.

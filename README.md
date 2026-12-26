@@ -71,23 +71,39 @@ and throughput with 1 and 4 clients (`python -m src.service.benchmark --url ... 
 
 ## 4. Run the product
 
-**Docker (recommended):**
+There are two user interfaces over the same API. The **web UI (React) is the default**; the Streamlit dashboard is optional.
 
-```bash
-docker compose up --build        # API on http://localhost:8000 (docs at /docs), dashboard on http://localhost:8501
-```
+| What you want | Command | Open |
+|---|---|---|
+| **Web UI (default)** | `docker compose up --build` | http://localhost:8080 |
+| Streamlit UI only | `docker compose up --build api dashboard` | http://localhost:8501 |
+| Both UIs | `docker compose --profile streamlit up --build` | :8080 and :8501 |
+| Stop everything | `docker compose --profile streamlit down` | |
 
-**Check the whole demo in a real browser** (after `docker compose up`): `python scripts/e2e_dashboard.py`. It uploads a
-FAIL, a PASS and a REFER board, refuses a wrong reviewer token, records feedback, downloads the report, opens every page,
-and fails if the dashboard logs any server error. Needs `playwright` and Chrome (dev only, not in `requirements.txt`).
+The API is always on http://localhost:8000 (interactive docs at `/docs`). The web UI has blue (default), dark and light
+themes, a team page, and the same features as the dashboard: upload, verdict, calibrated score on the decision scale,
+heatmap, reviewer feedback, report download, history, and monitoring.
+
+**Check the whole demo in a real browser** (after `docker compose up`):
+- web UI: `python scripts/e2e_web.py`;
+- Streamlit: `python scripts/e2e_dashboard.py` (with the streamlit profile running).
+
+Both tests:
+- upload a FAIL, a PASS and a REFER board;
+- check that a wrong reviewer token is refused and that feedback is recorded;
+- download the report and open every page;
+- fail on any server error.
+
+They need `playwright` and Chrome (dev only, not in `requirements.txt`).
 
 Demo reviewer token: `demo-token` (set in `docker-compose.yml`; change it for any real use).
 
 **Without Docker:**
 
 ```bash
-VG_REVIEWER_TOKENS="alice:secret" uvicorn src.service.api:app --port 8000
-VG_API_URL=http://localhost:8000 streamlit run app/dashboard.py
+VG_REVIEWER_TOKENS="alice:secret" uvicorn src.service.api:app --port 8000   # 1. the API
+cd web && npm install && npm run dev                                         # 2a. web UI on http://localhost:5173 (needs Node 20+)
+VG_API_URL=http://localhost:8000 streamlit run app/dashboard.py              # 2b. or the Streamlit UI on http://localhost:8501
 ```
 
 **API in one call:**
