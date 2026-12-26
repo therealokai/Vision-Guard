@@ -7,3 +7,5 @@ results/**/*.pt
 *.pdf
 results/service/docker_build.log
 .cache/
+TEST-GANs/
+TEST-GANs.zip
