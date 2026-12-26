@@ -1,0 +1,17 @@
+configs/sens_gan/G2s_L25.yaml seed0: recall 0.952 FAR 0.048 FRR 0.020 AUROC 0.990 PR-AUC 0.918 best_ep 17 62s
+configs/sens_gan/G2s_L50.yaml seed0: recall 0.905 FAR 0.095 FRR 0.020 AUROC 0.988 PR-AUC 0.940 best_ep 21 63s
+configs/sens_gan/G2s_L100.yaml seed0: recall 1.000 FAR 0.000 FRR 0.005 AUROC 0.999 PR-AUC 0.991 best_ep 5 66s
+configs/sens_gan/G2s_L25.yaml seed1: recall 0.952 FAR 0.048 FRR 0.036 AUROC 0.988 PR-AUC 0.940 best_ep 19 62s
+configs/sens_gan/G2s_L50.yaml seed1: recall 1.000 FAR 0.000 FRR 0.046 AUROC 0.994 PR-AUC 0.948 best_ep 8 64s
+configs/sens_gan/G2s_L100.yaml seed1: recall 0.952 FAR 0.048 FRR 0.036 AUROC 0.992 PR-AUC 0.953 best_ep 7 66s
+configs/sens_gan/G2s_L25.yaml seed2: recall 0.952 FAR 0.048 FRR 0.026 AUROC 0.994 PR-AUC 0.960 best_ep 10 62s
+configs/sens_gan/G2s_L50.yaml seed2: recall 0.905 FAR 0.095 FRR 0.000 AUROC 0.994 PR-AUC 0.965 best_ep 11 64s
+configs/sens_gan/G2s_L100.yaml seed2: recall 1.000 FAR 0.000 FRR 0.020 AUROC 0.999 PR-AUC 0.990 best_ep 9 66s
+configs/sens_gan/P4_GANs.yaml seed0: recall 1.000 FAR 0.000 FRR 0.179 AUROC 0.914 PR-AUC 0.456 best_ep 8 557s
+configs/sens_gan/P4_GANs.yaml seed1: recall 1.000 FAR 0.000 FRR 0.179 AUROC 0.854 PR-AUC 0.270 best_ep 19 552s
+configs/sens_gan/P4_GANs.yaml seed2: recall 0.952 FAR 0.048 FRR 0.179 AUROC 0.927 PR-AUC 0.599 best_ep 28 552s
+loading 217 full-resolution validation images
+P4Gs_s0 white-box done, 79s
+P4Gs_s1 white-box done, 158s
+P4Gs_s2 white-box done, 237s
+saved 3255 rows

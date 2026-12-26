@@ -1,0 +1,12 @@
+experiment: sens_gan
+name: G2s_L25
+subset: pcb1
+arch: r18_full
+train_defect_ids: splits/pcb1_train_defect_25.txt
+aug: standard
+synthetic: data/synth/pcb1_L25_strict.npz
+epochs: 30
+batch_size: 16
+lr: 0.0001
+weight_decay: 0.0001
+seed: 2

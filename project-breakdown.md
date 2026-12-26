@@ -317,11 +317,24 @@ flowchart LR
   - Several percent of kept samples show no visible defect under the mask.
   - Many composites land in implausible places.
 - **Consequence:** at 100%, both reviews reject more than the pre-set limit of 5 of 48 kept samples. The pre-stated rule
-  is therefore applied: a **stricter rebuild** is being run as a validation-only sensitivity analysis.
-  - The GANs are retrained without rotations.
-  - A visibility filter is added.
+  is therefore applied: a **stricter rebuild**, run as a validation-only sensitivity analysis. The test set cannot be used
+  again.
+  - The GANs were retrained without rotations, and the pins are now vertical like the real ones.
+  - A visibility filter was added.
   - Each defect is pasted where its nearest real defect sits.
-  - The test set cannot be used again.
+
+### 8.4 Sensitivity analysis: does cleaner GAN data change the conclusions? (`reports/sens_gan.md`)
+The protocol was written before any model was trained on the strict data. 9 G2 runs and 3 P4+GAN runs were redone.
+
+| Question | Original GAN data | Strict GAN data | Reading |
+|---|---|---|---|
+| Clean PR-AUC at 25% (G2) | 0.924 | 0.939 (G1 0.913, G0 0.952) | Still no real benefit: H2 stays falsified |
+| P4+GAN PGD-10 recall, ε = 2/255 | 0.84 ± 0.19 | 0.68 ± 0.47 | Kept by the pre-set rule, but fragile |
+| P4+GAN clean PR-AUC | 0.78 | 0.44 | Higher clean cost |
+| Seeds with real robustness (high recall *and* normal false rejects under attack) | 1–2 of 3 | 1 of 3 | Without GAN data: 0 of 3 |
+
+**Lesson.** Recall under attack alone can mislead. A model that rejects *every* board under attack also has recall 1.0.
+That is why the false-reject rate under attack is reported next to it.
 
 ---
 
@@ -409,8 +422,10 @@ alone.
 - **H4-cost confirmed, and large:** clean PR-AUC drops from 0.998 to 0.78.
 - **Corruptions are a separate problem:** C-aug fixes blur and brightness false rejects but has zero attack robustness. No
   model has both.
-- **The robustness is one-sided.** Attacks rarely *hide* a defect, but they can still *force false rejects* (about 70% of
-  good boards at ε = 4/255). With the 5:1 costs, that is the safer side to fail on.
+- **The robustness is one-sided.** Attacks rarely *hide* a defect, but they can still *force false rejects*: about 70% of
+  good boards at ε = 4/255 for the family. For the deployed seed itself (robust_v1), 97% already at ε = 2/255.
+  - It fails safe, since nothing defective passes; with the 5:1 costs that is the safer side to fail on.
+  - But an attacker can stop the line.
 
 ### 10.3 Is the robustness real? (checking for gradient masking)
 A defense can look robust only because its gradients are useless to the attacker. We checked with two attacks that do not
@@ -446,7 +461,7 @@ A black-box attack doing no better than a white-box one is the expected sign of 
 | Bonus U-Net | ResNet-18-encoder U-Net | 3 seeds | Not in the product |
 | Bonus RL | patch detectors (2-fold + full) and DQN agents (3 main + 4 sensitivity) | 10 | Dropped (negative result) |
 | Bonus pcb2–4 | Phase 1–4 key runs on 3 more boards | 48 checkpoints | Evidence only |
-| Sensitivity (running) | strict GANs + G2 and P4+GAN reruns | 3 GANs + 12 runs | Validation-only side analysis |
+| Sensitivity analysis | strict GANs + G2 and P4+GAN reruns | 3 GANs + 12 runs | Validation-only side analysis (§8.4) |
 
 All checkpoints (about 4.6 GB) are on Hugging Face (`TheRealOKAI/visionguard-models`); `python -m src.hf_models download`
 fetches them.
@@ -558,7 +573,9 @@ local GPU p50 54 ms / p95 61 ms (about 18 images/s).
 - **Clean performance: no benefit at any scarcity level** (25/50/100%, 4 boards, 3 seeds).
 - **Robustness:**
   - On its own, none: P2 breaks at ε = 1/255.
-  - Combined with adversarial training, it was the **only** factor that made robust training succeed. Confirmed on test.
+  - Combined with adversarial training, it was the **only** factor that made robust training succeed. Confirmed on test,
+    and again with cleaner GAN data, but only in 1–2 of 3 seeds: GAN data *can enable* robust training; it does not
+    guarantee it.
 - **Under scarcity for robustness: not measured.** Adversarial training was run at 100% data only (compute). This is the
   natural next experiment.
 - **Strength of evidence:**
@@ -668,5 +685,5 @@ docker compose up --build               # API http://localhost:8000/docs · dash
 - **About 21% of boards go to a human.** The product assumes a human review step.
 - **ImageNet-pretrained weights** have non-commercial terms. A sale needs legal review or the licence-clean scratch CNN
   (PR-AUC 0.953).
-- **GAN quality:** two AI reviews found rotated and invisible synthetic defects. The strict sensitivity analysis is
-  running, and the human sign-off the brief asks for was replaced by two independent AI reviews (disclosed).
+- **GAN quality:** two AI reviews found rotated and invisible synthetic defects. A strict rebuild fixed the rotation, and
+  the conclusions held. The human sign-off the brief asks for was replaced by two independent AI reviews (disclosed).

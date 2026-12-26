@@ -1,0 +1,20 @@
+targets:
+  P4Gs_s0: results/sens_gan/P4_GANs/seed0
+  P4Gs_s1: results/sens_gan/P4_GANs/seed1
+  P4Gs_s2: results/sens_gan/P4_GANs/seed2
+surrogates:
+  same_arch: results/phase1/r18_full/seed0
+  diff_arch: results/phase1/scratch/seed0
+eps255:
+- 1
+- 2
+- 4
+- 8
+pgd_steps: 10
+pgd_step_size: eps/4
+pgd_random_start: true
+pgd50_eps255: 4
+norm: Linf, full-resolution [0,1], rounded to uint8
+eval_path: uint8 -> cv2.INTER_AREA 384 -> model -> frozen val threshold
+split: pcb1 val
+quick: true

@@ -119,3 +119,18 @@ Check that the defect lands **on the board**, not on the grey cloth, and is visi
 | 100% | | | |
 
 **Sign-off:** "I reviewed the three grids and composites; the table above is our final decision." Name: ____ Date: ____
+
+### Outcome (2026-12-26)
+**Second independent AI review.** An independent AI tool received only the images and a written prompt. It agreed with 15 of
+our 16 rejects. It added rejects that were mostly already removed by the automated filter; its new rejects among kept samples
+are 50% #18 and 100% #33. It also judged 15 of 24 composites implausible. At 100%, both reviews reject more than 5 of 48 kept
+samples, so the pre-set rule applied.
+
+**Rule applied.** The synthetic sets were rebuilt (strict GANs without rotation augmentation, a visibility filter, matched
+placement), and the affected models were retrained as a validation-only sensitivity analysis (`reports/sens_gan.md`):
+- the rotation artifact is gone;
+- clean conclusions are unchanged;
+- the robustness effect is kept but fragile.
+
+**Human sign-off.** The team could not do the visual check themselves. Two independent AI reviews replace it, and this is
+disclosed as a deviation from the brief.

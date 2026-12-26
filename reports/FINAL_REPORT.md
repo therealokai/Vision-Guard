@@ -136,7 +136,8 @@ What was built and why, step by step: `reports/BUILD_LOG.md`. Work left for peop
   - **H4-corr:** the recall part is untestable (ceiling). C-aug fixes the false rejects that corruption causes but has
     no adversarial robustness.
   - The robustness is **one-sided**. Attacks rarely hide a defect, but they can still force false rejects (≈ 0.7 at
-    ε = 4/255).
+    ε = 4/255, family mean). For the deployed seed it is worse: robust_v1 rejects **97% of good boards under PGD at
+    ε = 2/255**. It fails safe, but an attacker can stop the line (per-seed table in `reports/sens_gan.md`).
   - After calibration (ECE 0.287 → 0.077), the REFER band refers **23%** of validation boards to a human.
 - **Selection (Amendment 3, disclosed).** The pre-registered rule selects the undefended P1, because no defended
   family reaches mean clean recall ≥ 0.95. P4+GAN seed 2 was deployed instead as a post-hoc deviation. The decision was
@@ -174,6 +175,13 @@ robustness result rests on 3 seeds on one board, with one weak seed (clean recal
 not an established one.
 - **Test set (Step 9) confirms it:** PGD-10 recall at ε = 2/255 is 0.90 ± 0.14 for P4+GAN vs 0.14 for P4 and 0.16 for
   P4_aug; GAN data is again no better than no augmentation for clean accuracy (§9).
+- **Sensitivity analysis with cleaner GAN data** (`reports/sens_gan.md`, validation only, protocol written before training).
+  After two visual reviews found rotated and invisible synthetic defects, the GANs were rebuilt: no rotation augmentation,
+  a visibility filter, and placement matched to real defects.
+  - Clean accuracy: still no benefit (H2 stays falsified).
+  - Robustness: kept by the pre-set criterion (PGD-10 recall 0.68 ± 0.47 at ε = 2/255), but the per-seed view shows that
+    real, still-discriminating robustness appears in only 1–2 of 3 seeds with either GAN data set, and in none without it.
+  - So the honest answer is: GAN data **can enable** robust training on ~58 real defects; it does not do so reliably.
 
 **Optional extension (RL)** — see §8.
 
@@ -265,8 +273,8 @@ In short:
 | Risk (brief) | Required mitigation (brief) | What we did | Residual risk |
 |---|---|---|---|
 | **Non-commercial dataset reuse** | Keep DeepPCB / MVTec AD academic-only; trace VisA attribution and all third-party dependencies | DeepPCB and MVTec AD not used at all. VisA CC BY 4.0, attribution in README, reports, service report and About page; archive hash in `provenance.md`. Library licences read from package metadata (`licenses.md`). | ImageNet-pretrained weights have non-commercial terms. A licence-clean backbone (e.g. the scratch CNN, PR-AUC 0.953) or legal review is needed before sale (HUMAN_TASKS). |
-| **Synthetic defects not realistic** | Human QA, nearest-neighbour / memorization screening, untouched real-image evaluation | Memorization screen (none found), duplicate filter, diversity metric, mask checks (`gan_quality_audit.md`); all evaluation on **real** images only; AI first-pass visual review. | Human visual sign-off still pending. A high-resolution second pass found that 8–12% of kept samples are artifact-dominated, many defects are rotated (horizontal pins), and about 1 in 8 composites lands off the board. These add label noise and are consistent with GAN data not helping clean accuracy; robust training benefited anyway (`gan_visual_review.md`). |
-| **Overclaiming attack defense** | Disclose norm/ε, threat model, digital vs physical | Threat model document; L∞, ε ∈ {1,2,4,8}/255 at full resolution, uint8, real service path; white-box, transfer, adaptive and gradient-free attacks; failed hypotheses and post-hoc deviation disclosed. Model card: "No claim of physical-world robustness". | Robustness is one-sided (false-reject attacks still work), bounded, and from one seed on one board. Physical attacks were not tested. Test set confirms it (P4+GAN 0.90 at ε = 2/255). |
+| **Synthetic defects not realistic** | Human QA, nearest-neighbour / memorization screening, untouched real-image evaluation | Memorization screen (none found), duplicate filter, diversity metric, mask checks (`gan_quality_audit.md`); all evaluation on **real** images only; AI first-pass visual review. | Two independent AI visual reviews replaced the human sign-off (disclosed). They found artifact-dominated samples, rotated pins and implausible placements, which triggered the pre-set rebuild. The strict rebuild fixed the rotations and placement; conclusions held (clean: no benefit; robustness: kept but fragile) (`gan_visual_review.md`, `sens_gan.md`). Some strict composites still land off tilted boards. |
+| **Overclaiming attack defense** | Disclose norm/ε, threat model, digital vs physical | Threat model document; L∞, ε ∈ {1,2,4,8}/255 at full resolution, uint8, real service path; white-box, transfer, adaptive and gradient-free attacks; failed hypotheses and post-hoc deviation disclosed. Model card: "No claim of physical-world robustness". | Robustness is one-sided: robust_v1 rejects 97% of good boards under PGD at ε = 2/255, so an attacker can stop the line though not hide a defect. Bounded, seed-dependent (1–2 of 3 seeds), one board. Physical attacks were not tested. Test set confirms the family effect (P4+GAN 0.90 at ε = 2/255). |
 | **Score overconfidence** | Calibrate if practical, add review path, record uncertainty | Temperature scaling (ECE 0.287 → 0.077); REFER band from an explicit cost; uncertainty note on every prediction; calibration explicitly not claimed as a defense. | 23% referral load. Calibration fitted on clean validation (217 images) may not hold under shift or attack. Test ECE 0.065, 21% referrals on test. |
 | **Dataset shift** | Obtain customer pilot images; evaluate new cameras, lighting, product variants before sales | Product profile check (pcb1 only; other products rejected); 5 corruptions measured; pcb2–pcb4 replication; PSI drift monitoring on scores. Test audit: pcb1 models fail on pcb2–pcb4 (AUROC 0.48–0.81). | Blur makes robust_v1 reject 96% (val) / 100% (test) of good boards; any new board, camera or lighting needs pilot data and re-validation. |
 | **RL adds artificial complexity** | Enforce the observation budget; compare end-to-end latency with full-frame and heuristic baselines | Budgeted environment with action masking; fixed, random, heuristic and full-image baselines; decision gate applied (§8). | Realised: RL did not beat the baselines and was dropped by the gate; the product uses only the full-image model. No added complexity ships. |

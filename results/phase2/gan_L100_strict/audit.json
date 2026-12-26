@@ -1,0 +1,21 @@
+{
+  "n_generated": 2000,
+  "pass_mask_check": 1972,
+  "pass_memorization_check": 2000,
+  "pass_duplicate_check": 1868,
+  "kept": 1868,
+  "memorization_threshold": 0.03867485374212265,
+  "real_to_real_nn_median": 0.16716980934143066,
+  "fake_to_real_nn_median": 0.19067372381687164,
+  "diversity_real": 0.45932868123054504,
+  "diversity_fake": 0.3793621361255646,
+  "level": 100,
+  "rot_aug": false,
+  "gan_train_time_s": 227.1467079110007,
+  "visibility_threshold": 21.662190090563843,
+  "removed_by_visibility": 65,
+  "kept_strict": 1803,
+  "n_composited": 116,
+  "alignment_median_response": 0.4450615464399258,
+  "n_real_patches": 124
+}

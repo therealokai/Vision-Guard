@@ -482,3 +482,21 @@ The second review (AI, after all results were known) found:
 - some composites land on the cloth beside the board.
 
 50% is the best level. This is consistent with H2 being falsified. The human sign-off is still open, and the form in `gan_visual_review.md` now points to the sharper sheets.
+
+## GAN sensitivity analysis (2026-12-26)
+
+**Why.** Two independent AI reviews rejected more than 5 of 48 kept samples at 100%, which triggers the rebuild rule written before the reviews. Both reviews also found rotated pins, masks with no visible defect, and implausible placements.
+
+**What we did.** We found the cause of the rotations: the GAN's augmentation applied 90° rotations every time, and rotations used that way leak into the generator. So we:
+1. retrained the three GANs without rotations;
+2. added a visibility filter;
+3. pasted each defect where its nearest real defect sits.
+
+We wrote the protocol (`reports/sens_gan_preregistration.md`) before training. Then we retrained 9 G2 runs and 3 P4+GAN runs and attacked them on validation only.
+
+**Result** (`reports/sens_gan.md`):
+- **Clean accuracy:** still no benefit from GAN data.
+- **Robustness:** kept by the pre-set criterion, but fragile. With either GAN data set, genuinely robust *and* still discriminating models appear in only 1–2 of 3 seeds; with no GAN data, in none.
+- **About the deployed model:** robust_v1 rejects 97% of good boards under PGD at ε = 2/255. It fails safe, but an attacker can stop the line. The model card and final report now state this per-model number.
+
+**Also found while testing the Hugging Face path.** The `.gitignore` rule `data/` also excluded `src/data/`, so a fresh clone from GitHub could not run. It is fixed (`/data/`), and a fresh clone now downloads the model from Hugging Face and predicts correctly.

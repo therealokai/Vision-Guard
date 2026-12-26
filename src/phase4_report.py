@@ -271,7 +271,9 @@ def model_card(card, four, cal, adv, fam):
          "## Known failure modes",
          "- Larger perturbations break it (see ε = 8/255 column); robustness is bounded, not absolute.",
          "- One-sided robustness: attacks rarely hide a defect, but they *can* force false rejects of good boards "
-         "(PGD false-reject rate ≈ 0.7 at ε = 4/255, 1.0 at 8/255) and push defective boards into REFER.",
+         "(family PGD false-reject rate ≈ 0.7 at ε = 4/255, 1.0 at 8/255; **robust_v1 itself: 0.97 already at ε = 2/255**) "
+         "and push defective boards into REFER. It fails safe (nothing defective passes) but an attacker can stop the line "
+         "(`reports/sens_gan.md`).",
          "- Not corruption-robust: Gaussian blur (σ = 3 px) makes it reject almost every good board.",
          "- About 23% of validation boards fall in the REFER band, so a human review step is required.",
          "- Deployed by a disclosed post-hoc deviation from the pre-registered selection rule (Amendment 3, reports/phase4.md).",

@@ -14,10 +14,9 @@ The step-by-step explanation of everything built so far is in [`BUILD_LOG.md`](B
 
 ## Review before the final report (not blocking the next steps)
 
-- [ ] **GAN visual review** — open `reports/gan_quality_audit.md`, look at the sample grids and composites,
-      then confirm or correct the per-sample table in `reports/gan_visual_review.md` and sign it.
-      The brief requires a *human* quality check; the current table is a first pass by the AI assistant.
-      Step-by-step instructions and a fill-in table are at the end of `reports/gan_visual_review.md`.
+- [x] **GAN visual review** — done 2026-12-26 by two independent AI reviews (the team could not review the images;
+      disclosed as a deviation from the brief). The pre-set rebuild rule triggered; the strict rebuild and reruns are in
+      `reports/sens_gan.md`. Conclusions held. A team member may still add a human sign-off in `gan_visual_review.md`.
 - [x] **Near-duplicate rule** — look at 5–10 linked pairs (list in `data/index_pcb1.csv`, column `group`)
       and confirm they are re-shots of the same board. Rule explained in `reports/data_inventory.md`.
 - [x] **Licence question for the supervisor** — ImageNet-pretrained weights (used by baseline_v1) have
