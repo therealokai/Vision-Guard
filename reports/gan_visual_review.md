@@ -39,14 +39,63 @@ known gap, stated rather than hidden.
 
 These weaknesses are the main candidates for explaining the Phase 2 result, whichever way it goes.
 
+### Second pass (AI assistant, high resolution, 2026-12-26)
+
+The original grids are saved at 75 dpi (about 90 px per sample), which is too small to judge texture and masks. The same 48
+samples were re-rendered at full patch resolution, each shown plain and with its mask next to the real patches
+(`python -m src.gan.review_sheets` → `results/phase2/gan_L{25,50,100}/review_*.png`). The second pass was done after the
+Phase 2 and Step 9 results were known, so it cannot have influenced them. It is still an AI review: the human sign-off below
+is required.
+
+**Would reject (artifact-dominated: no visible defect under the mask, or mask on a faint smear).** The automated checks
+kept all of these samples.
+
+| Level | Reject | Count | Change from the first pass |
+|---|---|---|---|
+| 25% | #7 #17 #34 #40 #43 #45 | 6 / 48 | adds #17 #40 #45; **#45 was wrongly listed as a scratch** (it is a faint grey streak) |
+| 50% | #12 #32 #41 #45 | 4 / 48 | same |
+| 100% | #2 #7 #17 #27 #31 #44 | 6 / 48 | first pass said "none clearly" |
+
+**Good samples** (look like a real defect family, mask on the defect):
+- **25%:** sensor rings #12 #24 #30 #39 #46; board scratches #1 #11 #33; pin blobs #9 #18; solder blobs #15 #41.
+- **50%:** sensor rings #6 #16 #20 #24 #38 #44; white sensor discs #1 #4 #10 #43; bent pins #2 #3 #8 #9 #17 #22 #23 #30 #31;
+  board scratches #19 #21 #25 #28 #29 #33 #35 #37 #40; dark spot on a pin #46.
+- **100%:** sensor rings #9 #23 #28 #38 #46; solder blobs #12 #14 #24 #26 #30; bent tips #29 #39 #47.
+
+Everything else is "plausible but degraded".
+
+**New findings:**
+1. **Rotated defects.** Many generated pins and bent tips lie horizontally (25%: #14 #16 #19–#22 #26 #28; 100%: #3 #5 #8
+   #13 #15 #35), but every real pin is vertical. The likely cause is that the discriminator's DiffAugment included the 8
+   flips and rotations, so the generator learned rotated defects as real. A pasted horizontal pin defect on a vertical
+   header is not physically plausible.
+2. **Masks on undamaged pins (100%).** In #3 #5 #8 #13 #15 #35, a second mask runs along a straight horizontal pin, and the
+   background has strong horizontal smearing. The first pass accepted #3 #5 #13 #35 as bent pins; they are degraded.
+3. **50% is the best level.** It is sharper, keeps the real orientation and has the clearest scratches. 25% is streaky
+   (few training patches); 100% is smeared. Quality does not increase with data here.
+4. **Composites** (`composites.png`, 8 panels per level). About 3 of 24 panels place the defect on the grey cloth beside the
+   board (50% panel 5, 100% panels 1–2). Dark-ringed sensor patches are pasted between the two sensors, where no
+   sensor exists (25% panel 1, 50% panel 1). Many pasted defects are a few pixels at board scale, so those images are close to
+   "normal board labelled defective".
+
+**What this means for the results.**
+- About 8–12% of kept samples are artifact-dominated, a type–location mismatch is common, and some composites are nearly
+  invisible. Together these add label noise to the G2 training sets.
+- This is consistent with H2 being falsified (GAN data did not improve clean accuracy).
+- The robustness benefit of P4+GAN was obtained *despite* these defects.
+- **By the rule written above** (rebuild if more than about 5 of 48 are rejected at a level), 25% and 100% are one sample
+  over the line on this AI pass.
+- If the human review confirms this, the stricter rebuild must be run and reported as a **validation-only sensitivity
+  analysis**. The test set was used once in Step 9 and cannot be used again.
+
 ### Human review and sign-off (to be filled in by the team)
 
-**How to review (about 20 minutes).** Open each grid:
-- `results/phase2/gan_L25/grid.png`
-- `results/phase2/gan_L50/grid.png`
-- `results/phase2/gan_L100/grid.png`
+**How to review (about 20 minutes).** For each level (25, 50, 100), open the high-resolution sheets in
+`results/phase2/gan_L<level>/`:
+- `review_real.png`: real defect patches, for reference;
+- `review_gen_0.png` and `review_gen_1.png`: generated samples #0–#47, each shown plain and with its yellow mask.
 
-Rows 1–2 are **real** defect patches; rows 3–6 are **generated** samples #0–#47 (the yellow outline is the generated mask).
+The small `grid.png` shows the same samples at low resolution.
 For each generated sample, ask: *"Would a quality engineer believe this is a real defect on this board?"*
 
 | Category | Meaning |

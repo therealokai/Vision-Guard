@@ -470,3 +470,15 @@ When a deployed model is missing, the service fetches it on its own. It refuses 
 - the History, Monitoring and About pages open.
 
 It also fails if the dashboard container logs any server error. After the image was rebuilt, it passed 3 runs in a row. Before the fix, the same test logged the error 7 times. `pytest`: 16 passed.
+
+## GAN review, second pass (2026-12-26)
+
+The original GAN grids were too small to judge, so `src/gan/review_sheets.py` re-renders the same 48 samples per level at full patch resolution. The sheets are in `results/phase2/gan_L*/review_*.png`.
+
+The second review (AI, after all results were known) found:
+- artifact-dominated samples that the automated checks kept: 6/48 at 25%, 4/48 at 50% and 6/48 at 100%;
+- a systematic rotation artifact: generated pins lie horizontally, because the discriminator's augmentation included rotations;
+- masks on undamaged pins at 100%;
+- some composites land on the cloth beside the board.
+
+50% is the best level. This is consistent with H2 being falsified. The human sign-off is still open, and the form in `gan_visual_review.md` now points to the sharper sheets.
