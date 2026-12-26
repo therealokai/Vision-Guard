@@ -43,8 +43,12 @@ The step-by-step explanation of everything built so far is in [`BUILD_LOG.md`](B
 
 - [ ] **Step 6 — try the product as a user**: upload images in the dashboard, use the reviewer override,
       download a report; note anything confusing. Choose the reviewer token(s) for the demo.
-- [ ] **Step 9 — witness the one-time test run.** The test set is touched exactly once; one team member
-      should check that no tuning happens after it.
+- [ ] **Step 9 — run the one-time test evaluation (the team chose to do this at the end).** Nothing has touched the
+  test split yet. With the `okai` env active, on the GPU machine (~40 min):
+  `python -m src.step9 run && python -m src.step9 report`. It refuses to run twice (`results/test/RUN_ONCE.lock`);
+  if it crashes midway, `python -m src.step9 run --resume` fills in only the missing parts. Then write
+  `reports/final_test_conclusion.md`, re-run `python -m src.step9 report`, fill the "pending Step 9" lines in
+  `reports/FINAL_REPORT.md` and `reports/commercial.md`, and commit. One team member should witness it.
 - [ ] **Step 10 — commercial section**: customer value, business model and reality check need your judgement
       (the assistant can draft, the team must own it).
 - [ ] **Step 10 — slides, demo script rehearsal, and record the backup demo video** (screen recording of
