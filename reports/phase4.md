@@ -284,9 +284,9 @@ PGD-100 × 5 random restarts with a margin loss aimed at the **PASS** decision (
   only family with real robustness. Seed 2 alone has clean recall 0.95, and the REFER band brings validation misses
   to 0. Shipping P1 under the name "robust" would have been misleading. `baseline_v1` remains one config line away
   (rollback).
-- **For the team to decide (HUMAN_TASKS):** whether the product should ship robust_v1 (robust to hiding defects, 23%
-  referrals, worse under blur) or baseline_v1 (best clean accuracy and corruption FRR, zero adversarial robustness),
-  depending on whether the customer's threat is an attacker or ordinary image quality.
+- **Team decision (2026-12-26): ship robust_v1.** It resists defect-hiding attacks; its 23% referral load is accepted
+  because the product always keeps a human review step. baseline_v1 (best clean accuracy and corruption behaviour, zero
+  adversarial robustness) remains the one-line rollback for sites where image quality, not an attacker, is the main risk.
 
 ### Limits
 Validation only (test in Step 9). 21 defective validation boards; one deployed seed; digital L∞ attacks only, no

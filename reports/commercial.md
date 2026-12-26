@@ -1,4 +1,4 @@
-# Commercial section (draft — the team must review and own this; it is business judgement, not measurement)
+# Commercial section (business judgement, not measurement; agreed by the team 2026-12-26)
 
 ## Customer and problem
 Electronics manufacturers and contract assemblers (EMS) inspect boards after soldering and assembly.
@@ -22,6 +22,15 @@ defensible decision with evidence and an audit trail.
 2. **Per-inspection API** for small manufacturers (pay per image), hosted.
 3. **Enterprise subscription** with model-update service: new product → pilot images → validated model version,
    with the controlled-rollback workflow we built.
+
+**Chosen: option 1 (on-premise licence per line) plus the validation package below.** Reasons:
+- Factories rarely allow images of unreleased boards to leave the site.
+- Our test audit shows every new product needs its own model anyway (pcb1 models fail on pcb2–pcb4), so per-product
+  validation is real work a customer will pay for.
+- The rollback and audit features suit a controlled on-site deployment.
+
+Option 3 is the follow-on offer once a customer has several products; option 2 is not pursued yet (hosted images, uptime and
+security obligations).
 
 Every option needs a **per-product, per-camera validation package**: pilot images, a held-out test, a model card
 and a signed-off threshold. That package is a sellable service in itself.

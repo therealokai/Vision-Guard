@@ -30,8 +30,8 @@ What was built and why, step by step: `reports/BUILD_LOG.md`. Work left for peop
 - **Preprocessing.** One function for training, attacks and the service: resize to 384×384 with `cv2.INTER_AREA`,
   pixels in [0, 1]. ImageNet normalization is the model's first layer, so attacks act on real pixels.
 - **Decision rule.**
-  - The threshold minimises **5·FN + 1·FP** on validation (a missed defect costs 5× a false reject; the team must
-    confirm this ratio).
+  - The threshold minimises **5·FN + 1·FP** on validation (a missed defect costs 5× a false reject; ratio
+    confirmed by the team on 2026-12-26).
   - The REFER band minimises 5·FN + 1·FP + 0.25·REFER on calibrated probabilities.
 - **Integrity rules.**
   - Each phase's hypothesis was written before its results. Results already known are disclosed in it, and every
@@ -140,7 +140,9 @@ What was built and why, step by step: `reports/BUILD_LOG.md`. Work left for peop
   - After calibration (ECE 0.287 → 0.077), the REFER band refers **23%** of validation boards to a human.
 - **Selection (Amendment 3, disclosed).** The pre-registered rule selects the undefended P1, because no defended
   family reaches mean clean recall ≥ 0.95. P4+GAN seed 2 was deployed instead as a post-hoc deviation. The decision was
-  written down before the adaptive attack. The team decides the final product choice (`HUMAN_TASKS.md`).
+  written down before the adaptive attack. **Team decision (2026-12-26): ship robust_v1.** On test it passed 0 of 21 defective boards, and it is the only
+  model that resists attacks; its 21% referral load is accepted because the product always has a human review step.
+  baseline_v1 stays one config line away for sites where blur or lighting, not attackers, is the main risk.
 
 ## 6. Research question
 
@@ -245,7 +247,8 @@ Conclusion: `reports/final_test_conclusion.md`.
 
 ## 10. Commercial section
 
-Draft for the team to own: `reports/commercial.md` (customer value, business model options, reality check).
+`reports/commercial.md` (customer value, business model options, reality check). **Chosen model:** an on-premise
+licence per production line, sold with a per-product validation package (option 1).
 In short:
 - **Customer and value.** The target is the re-check step after AOI at electronics manufacturers. Decisions are
   repeatable and logged, with a threshold derived from an explicit cost ratio and a human REFER path.

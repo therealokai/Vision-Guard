@@ -38,3 +38,35 @@ known gap, stated rather than hidden.
    regions most of the time after alignment.
 
 These weaknesses are the main candidates for explaining the Phase 2 result, whichever way it goes.
+
+### Human review and sign-off (to be filled in by the team)
+
+**How to review (about 20 minutes).** Open each grid:
+- `results/phase2/gan_L25/grid.png`
+- `results/phase2/gan_L50/grid.png`
+- `results/phase2/gan_L100/grid.png`
+
+Rows 1–2 are **real** defect patches; rows 3–6 are **generated** samples #0–#47 (the yellow outline is the generated mask).
+For each generated sample, ask: *"Would a quality engineer believe this is a real defect on this board?"*
+
+| Category | Meaning |
+|---|---|
+| **Accept** | It looks like one of the real defect families (bent pin, scratch, blob on the transducer, solder blob), and the yellow mask covers the defect. |
+| **Degraded** | It is clearly a defect, but blurry or has horizontal streaks. |
+| **Reject** | It is mostly texture or noise, has no clear defect, or the mask does not match what you see. |
+
+Then open `composites.png` in the same folders. Each panel shows a real normal board with a generated defect pasted in.
+Check that the defect lands **on the board**, not on the grey cloth, and is visible.
+
+**What to send back.** Only the disagreements. For example: "25%: #7 should be Accept; #20 should be Reject".
+- **If fewer than about 10% are rejected per level** (about 5 of 48), the synthetic sets stand and nothing is rerun.
+- **If more are rejected,** the synthetic sets are rebuilt with a stricter filter and the 9 G2 runs and the P4+GAN runs are
+  redone. Those results are then reported as a sensitivity analysis next to the originals, not as a replacement.
+
+| Level | Samples you would move (from → to) | Composites OK? (yes / which panels not) | Reviewer, date |
+|---|---|---|---|
+| 25% | | | |
+| 50% | | | |
+| 100% | | | |
+
+**Sign-off:** "I reviewed the three grids and composites; the table above is our final decision." Name: ____ Date: ____
