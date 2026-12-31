@@ -55,18 +55,27 @@ export function scalePos(p: number, lo: number, hi: number): number {
 }
 
 export function DecisionScale({ p, lo, hi }: { p: number; lo: number; hi: number }) {
+  const band = hi > lo;  // models without a REFER band: one threshold at the middle of the scale
+  const pos = band ? scalePos(p, lo, hi) : p < lo ? (p / Math.max(lo, 1e-9)) * 50 : 50 + ((p - lo) / Math.max(1 - lo, 1e-9)) * 50;
+  const mid = { transform: "translateX(-50%)" };
   return (
-    <div className="scale" aria-label={`calibrated defect probability ${p.toFixed(3)}`}>
-      <div className="scale-marker"><span style={{ left: `${scalePos(p, lo, hi)}%` }} /></div>
-      <div className="scale-bar"><div className="z-pass" /><div className="z-refer" /><div className="z-fail" /></div>
+    <div className="scale" aria-label={`defect probability ${p.toFixed(3)}`}>
+      <div className="scale-marker"><span style={{ left: `${pos}%` }} /></div>
+      <div className="scale-bar">
+        <div className="z-pass" style={band ? undefined : { flex: 50 }} />{band && <div className="z-refer" />}<div className="z-fail" style={band ? undefined : { flex: 50 }} />
+      </div>
       <div className="scale-labels">
         <span style={{ left: 0 }}>0 · PASS</span>
-        <span style={{ left: "40%", transform: "translateX(-50%)" }}>{lo.toFixed(3)}</span>
-        <span style={{ left: "50%", transform: "translateX(-50%)" }}>REFER</span>
-        <span style={{ left: "60%", transform: "translateX(-50%)" }}>{hi.toFixed(3)}</span>
+        {band ? <>
+          <span style={{ left: "40%", ...mid }}>{lo.toFixed(3)}</span>
+          <span style={{ left: "50%", ...mid }}>REFER</span>
+          <span style={{ left: "60%", ...mid }}>{hi.toFixed(3)}</span>
+        </> : <span style={{ left: "50%", ...mid }}>threshold {lo.toFixed(3)}</span>}
         <span style={{ right: 0 }}>FAIL · 1</span>
       </div>
-      <div className="small muted" style={{ marginTop: 6 }}>Scale is not linear: the REFER band is widened so it is visible.</div>
+      <div className="small muted" style={{ marginTop: 6 }}>
+        {band ? "Scale is not linear: the REFER band is widened so it is visible." : "Scale is not linear: the threshold sits in the middle."}
+      </div>
     </div>
   );
 }

@@ -1,0 +1,19 @@
+{
+  "version": "r18_partial_v1",
+  "arch": "r18_partial",
+  "family": "P1",
+  "source_run": "results/phase1/r18_partial/seed1",
+  "seed": 1,
+  "weights": "results/phase1/r18_partial/seed1/model.pt",
+  "threshold": 0.141352257,
+  "threshold_rule": "min 5*FN + 1*FP on pcb1 validation",
+  "temperature": 1.0,
+  "products": [
+    "pcb1"
+  ],
+  "pixel_scale": [
+    0,
+    1
+  ],
+  "sha256_model": "459dcabdbb02a4bb85a4a29bbd1a86e9fcdb8c227131b4a47426bfb01b3901c9"
+}

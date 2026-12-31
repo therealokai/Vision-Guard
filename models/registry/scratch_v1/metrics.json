@@ -1,0 +1,44 @@
+{
+  "split": "val",
+  "best_epoch": 19,
+  "threshold": 0.995447905,
+  "recall": 0.9523809523809523,
+  "false_accept_rate": 0.047619047619047616,
+  "false_reject_rate": 0.015306122448979591,
+  "precision": 0.8695652173913043,
+  "f1": 0.909090909090909,
+  "balanced_accuracy": 0.9685374149659864,
+  "cost_per_image": 0.03686635944700461,
+  "confusion": {
+    "tp": 20,
+    "fn": 1,
+    "fp": 3,
+    "tn": 193
+  },
+  "auroc": 0.9889455782312925,
+  "pr_auc": 0.9574115864696804,
+  "ci95": {
+    "recall": [
+      0.84,
+      1.0
+    ],
+    "auroc": [
+      0.9653846153846154,
+      1.0
+    ],
+    "pr_auc": [
+      0.8716075527827982,
+      1.0
+    ]
+  },
+  "ops": {
+    "train_time_s": 95.13806780099912,
+    "params_total": 589553,
+    "params_trainable": 589553,
+    "infer_ms_per_image": 0.8144686599916895,
+    "train_peak_gpu_mb": 820.74609375,
+    "infer_peak_gpu_mb": 160.72705078125,
+    "n_train": 667,
+    "n_train_defect": 58
+  }
+}

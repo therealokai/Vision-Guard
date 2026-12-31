@@ -500,3 +500,19 @@ We wrote the protocol (`reports/sens_gan_preregistration.md`) before training. T
 - **About the deployed model:** robust_v1 rejects 97% of good boards under PGD at ε = 2/255. It fails safe, but an attacker can stop the line. The model card and final report now state this per-model number.
 
 **Also found while testing the Hugging Face path.** The `.gitignore` rule `data/` also excluded `src/data/`, so a fresh clone from GitHub could not run. It is fixed (`/data/`), and a fresh clone now downloads the model from Hugging Face and predicts correctly.
+
+## Model picker and comparison page (2026-12-31)
+
+**Why.** The team asked to try the other trained models in the product and to compare them side by side.
+
+**What we did.**
+- Registered the five other Phase 1 types (`src/model_zoo.py`). Each uses the baseline_v1 seed rule: the median validation PR-AUC of 3 seeds, decided on validation only. The cards point at the existing checkpoints, which are on Hugging Face, so no weights were added to git.
+- The API now accepts `model_version` on `/predict`. `GET /models` lists the models with their comparison numbers (`models/registry/compare.json`). The audit log records which model gave each verdict.
+- The web UI has a model picker on Inspect and a new **Models** page. The page shows test accuracy, PGD robustness where it was measured, size, FLOPs per image, CPU and GPU latency, training time, memory and compute.
+- Test numbers are read from the one-time Step 9 results. The test set was not run again.
+
+**Bug found and fixed.** Grad-CAM crashed on the frozen-backbone models, because their features carry no gradient. It now takes the gradient with respect to the features directly. The maps are mathematically identical for the other models.
+
+**Checks.**
+- 20 pytest tests pass. One of them checks that the API equals the research path for every model.
+- The browser E2E test passes. It inspects with all 7 models, checks the Models page, and runs the previous flows.

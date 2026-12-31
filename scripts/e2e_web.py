@@ -52,6 +52,34 @@ def main(url, shots):
         with pg.expect_download() as d:
             pg.get_by_role("link", name="Download report").click()
         assert "VisionGuard" in Path(d.value.path()).read_text(encoding="utf-8"); print("report download: ok")
+        # Models page: comparison tables list every model; "Use in Inspect" selects it
+        pg.get_by_role("button", name="Models").click()
+        pg.get_by_test_id("compare-table").wait_for(timeout=20000)
+        n = pg.get_by_test_id("compare-table").locator("tbody tr").count()
+        assert n == pg.get_by_test_id("resources-table").locator("tbody tr").count() >= 7, n
+        print(f"Models: ok ({n} models compared)")
+        if shots:
+            pg.wait_for_timeout(900)
+            pg.screenshot(path=f"{shots}/models.png", full_page=True)
+        pg.get_by_test_id("use-svm_v1").click()
+        pg.get_by_test_id("model-desc").wait_for(timeout=20000)
+        assert pg.locator("#model").input_value() == "svm_v1"
+        # every selectable model inspects the defective board and the result names that model
+        for v in pg.locator("#model option").evaluate_all("os => os.map(o => o.value)"):
+            pg.locator("#model").select_option(v)
+            pg.get_by_test_id("file-input").set_input_files(BOARDS[0][0])
+            pg.get_by_role("button", name="Run inspection").click()
+            pg.wait_for_function("p => { const e = document.querySelector('[data-testid=image-id]'); return e && e.textContent !== p; }",
+                                 arg=prev_id, timeout=120000)
+            prev_id = pg.get_by_test_id("image-id").inner_text()
+            verdict = pg.get_by_test_id("verdict").locator(".verdict-word").inner_text()
+            assert pg.get_by_text(f"{v} · product pcb1").count(), v
+            assert verdict == "FAIL", (v, verdict)
+            print(f"  {v}: {verdict} (score {pg.get_by_test_id('score').inner_text()})")
+        assert v == "svm_v1" and pg.get_by_text("No heatmap for this model").count(), "SVM result should say it has no heatmap"
+        if shots:
+            pg.wait_for_timeout(700)
+            pg.screenshot(path=f"{shots}/inspect_svm.png", full_page=True)
         for nav, marker in (("History", "Audit log"), ("Monitoring", "Verdict distribution"), ("About & team", "Omar Khaled Sayed")):
             pg.get_by_role("button", name=nav).click()
             pg.get_by_text(marker).first.wait_for(timeout=20000)

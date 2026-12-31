@@ -83,6 +83,10 @@ There are two user interfaces over the same API. The **web UI (React) is the def
 The API is always on http://localhost:8000 (interactive docs at `/docs`). The web UI has blue (default), dark and light
 themes, a team page, and the same features as the dashboard: upload, verdict, calibrated score on the decision scale,
 heatmap, reviewer feedback, report download, history, and monitoring.
+In the web UI you can also **pick which model inspects the board** (robust_v1 is the default; the six Phase 1 models are
+selectable too), and the **Models** page compares all of them: test accuracy, robustness, size, FLOPs, latency and
+training resources. Weights that are not on disk are downloaded from Hugging Face the first time a model is selected.
+The API takes `model_version` in `POST /predict`; `GET /models` lists the choices.
 
 **Check the whole demo in a real browser** (after `docker compose up`):
 - web UI: `python scripts/e2e_web.py`;

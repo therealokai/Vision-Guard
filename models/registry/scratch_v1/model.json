@@ -1,0 +1,19 @@
+{
+  "version": "scratch_v1",
+  "arch": "scratch",
+  "family": "P1",
+  "source_run": "results/phase1/scratch/seed1",
+  "seed": 1,
+  "weights": "results/phase1/scratch/seed1/model.pt",
+  "threshold": 0.995447905,
+  "threshold_rule": "min 5*FN + 1*FP on pcb1 validation",
+  "temperature": 1.0,
+  "products": [
+    "pcb1"
+  ],
+  "pixel_scale": [
+    0,
+    1
+  ],
+  "sha256_model": "fe04f52e053474c31a05d1dd50682d0911fb2637dd24b84a9e8e8615b23de8e4"
+}

@@ -1,0 +1,19 @@
+{
+  "version": "svm_v1",
+  "arch": "svm",
+  "family": "P1",
+  "source_run": "results/phase1/svm/seed1",
+  "seed": 1,
+  "weights": "results/phase1/svm/seed1/model.pkl",
+  "threshold": 0.38047726324281883,
+  "threshold_rule": "min 5*FN + 1*FP on pcb1 validation",
+  "temperature": 1.0,
+  "products": [
+    "pcb1"
+  ],
+  "pixel_scale": [
+    0,
+    1
+  ],
+  "sha256_model": "2aaf47e820000c2ec92fa60b2ddac9585ee6f6ba236f48f6648899863021eaab"
+}

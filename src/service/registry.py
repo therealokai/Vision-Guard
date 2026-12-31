@@ -43,8 +43,13 @@ class LoadedModel:
         x = torch.from_numpy(preprocess(rgb_uint8)).permute(2, 0, 1)[None].float() / 255
         raw = float(self.det.score(x)[0])
         p = self.calibrated(raw)
-        return {"raw_score": raw, "score": p, "verdict": self.verdict(p), "heatmap": self.det.heatmap(x)[0].numpy(),
+        hm = self.det.heatmap(x)  # None for models without one (SVM)
+        return {"raw_score": raw, "score": p, "verdict": self.verdict(p), "heatmap": None if hm is None else hm[0].numpy(),
                 "input_384": (x[0].permute(1, 2, 0).numpy() * 255).astype(np.uint8)}
+
+
+def versions() -> list[str]:
+    return sorted(p.parent.name for p in (ROOT / "models/registry").glob("*/model.json"))
 
 
 def load(version: str | None = None, device=None) -> LoadedModel:
@@ -57,6 +62,13 @@ def load(version: str | None = None, device=None) -> LoadedModel:
     card = json.loads((d / "model.json").read_text())
     pre = load_config(d / "preprocess.yaml")
     assert pre == load_config(ROOT / "configs/preprocess.yaml"), "registry preprocessing differs from the code's preprocessing"
-    weights = ensure(d / "model.pt", card["sha256_model"])  # downloads from Hugging Face if missing; hash must match git
-    det = CNNDetector(card["arch"], weights, card["threshold"], temperature=1.0, device=device)
+    # weights: in the registry folder, or (Phase 1 models) the trained checkpoint the card points at.
+    # Downloaded from Hugging Face if missing; the hash must match the card in git (also guards the SVM pickle).
+    weights = ensure(ROOT / card["weights"] if "weights" in card else d / "model.pt", card["sha256_model"])
+    if card["arch"] == "svm":
+        import pickle
+        from src.models.classical import SVMDetector
+        det = SVMDetector(pickle.loads(weights.read_bytes()), card["threshold"])
+    else:
+        det = CNNDetector(card["arch"], weights, card["threshold"], temperature=1.0, device=device)
     return LoadedModel(version, card, det)

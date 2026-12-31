@@ -23,9 +23,10 @@ class CNNDetector(Detector):
     def heatmap(self, x):
         """Grad-CAM on the last conv block: which regions raised the defect logit. (N,H,W) in [0,1]."""
         x = x.to(self.device)
-        with torch.enable_grad():
+        with torch.no_grad():
             feats = self.net.features(self.net.norm(x))
-            feats.retain_grad()
+        feats.requires_grad_(True)  # grad w.r.t. the features only: also works for frozen backbones
+        with torch.enable_grad():
             self.net.head(feats).sum().backward()
             w = feats.grad.mean(dim=(2, 3), keepdim=True)
             cam = F.relu((w * feats).sum(1, keepdim=True))

@@ -2,6 +2,13 @@ data/
 .git/
 **/__pycache__/
 results/**/*.pt
+# selectable Phase 1 models (models/registry/*_v1 cards point here); missing ones download from Hugging Face at first use
+!results/phase1/r18_partial/seed1/model.pt
+!results/phase1/r18_frozen/seed2/model.pt
+!results/phase1/r50_frozen/seed2/model.pt
+!results/phase1/scratch/seed1/model.pt
+results/phase1/svm/seed0/
+results/phase1/svm/seed2/
 results/phase4/**/history*
 results/service/
 notebooks/

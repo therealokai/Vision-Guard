@@ -12,10 +12,11 @@ COPY src/ src/
 COPY app/ app/
 COPY configs/ configs/
 COPY models/registry/ models/registry/
-# validation scores of the registered models (drift reference for /monitoring)
-COPY results/phase1/r18_full/seed2/val_scores.csv results/phase1/r18_full/seed2/val_scores.csv
+# Phase 1 runs (configs, validation scores, selectable model weights if present), robust_v1 validation scores (drift reference)
+COPY results/phase1/ results/phase1/
 COPY results/phase4/P4_GAN/seed2/val_scores.csv results/phase4/P4_GAN/seed2/val_scores.csv
-RUN useradd -m vg && mkdir -p results/service && chown -R vg results/service
+# results/ and .cache/ writable: missing weights are downloaded from Hugging Face on first use
+RUN useradd -m vg && mkdir -p results/service .cache && chown -R vg results .cache
 USER vg
 EXPOSE 8000 8501
 CMD ["uvicorn", "src.service.api:app", "--host", "0.0.0.0", "--port", "8000"]

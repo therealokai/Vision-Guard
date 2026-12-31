@@ -1,0 +1,19 @@
+{
+  "version": "r50_frozen_v1",
+  "arch": "r50_frozen",
+  "family": "P1",
+  "source_run": "results/phase1/r50_frozen/seed2",
+  "seed": 2,
+  "weights": "results/phase1/r50_frozen/seed2/model.pt",
+  "threshold": 0.51546745,
+  "threshold_rule": "min 5*FN + 1*FP on pcb1 validation",
+  "temperature": 1.0,
+  "products": [
+    "pcb1"
+  ],
+  "pixel_scale": [
+    0,
+    1
+  ],
+  "sha256_model": "7cc224c462095bcc476bb3eec5692abe1c62bf43a001e55204566d30b1909961"
+}

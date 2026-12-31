@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
-import { api, ApiError, type Inspection } from "../api";
+import { api, ApiError, type Inspection, type ModelEntry } from "../api";
 import { Check, Download, Scan, Shield, Upload, X } from "../components/Icons";
 import { DecisionScale, VERDICT_TEXT, VerdictIcon, useToast } from "../components/ui";
 
 const ACCEPT = ["image/png", "image/jpeg", "image/bmp"];
 const MAX_MB = 20;
 
+export const MODEL_KEY = "vg-model";
+
 export default function Inspect({ products }: { products: string[] }) {
   const toast = useToast();
+  const [models, setModels] = useState<ModelEntry[]>([]);
+  const [model, setModel] = useState(() => localStorage.getItem(MODEL_KEY) ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [product, setProduct] = useState(products[0] ?? "pcb1");
@@ -23,6 +27,14 @@ export default function Inspect({ products }: { products: string[] }) {
   const [recorded, setRecorded] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    api.models().then((l) => {
+      setModels(l.models);
+      setModel((m) => (l.models.some((x) => x.version === m) ? m : l.active));
+    }).catch(() => setModels([]));
+  }, []);
+  useEffect(() => { if (model) localStorage.setItem(MODEL_KEY, model); }, [model]);
+  const chosen = models.find((m) => m.version === model);
   useEffect(() => { if (products.length && !products.includes(product)) setProduct(products[0]); }, [products, product]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -39,7 +51,7 @@ export default function Inspect({ products }: { products: string[] }) {
     if (!file) return;
     setBusy(true); setError(null);
     try {
-      const r = await api.predict(file, product, imageId.trim() || undefined);
+      const r = await api.predict(file, product, imageId.trim() || undefined, model || undefined);
       setRes(r); setResPreview(preview); setRecorded(null); setNote(""); setImageId("");
       toast("ok", `Inspection complete: ${r.verdict}`);
     } catch (e) {
@@ -87,7 +99,21 @@ export default function Inspect({ products }: { products: string[] }) {
           </div>
         )}
 
-        <div className="grid grid-2" style={{ marginTop: 18, gap: 14 }}>
+        <div className="field" style={{ marginTop: 18 }}>
+          <label htmlFor="model">Model</label>
+          <select id="model" className="input" value={model} onChange={(e) => setModel(e.target.value)} disabled={!models.length}>
+            {!models.length && <option value="">active model</option>}
+            {models.map((m) => <option key={m.version} value={m.version}>{m.name} — {m.version}</option>)}
+          </select>
+          {chosen && (
+            <div className="small muted" data-testid="model-desc">
+              {chosen.description} Test PR-AUC <b>{chosen.test.pr_auc.toFixed(3)}</b> · {chosen.size_mb.toFixed(1)} MB ·{" "}
+              <a href="#/models">compare all models</a>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-2" style={{ gap: 14 }}>
           <div className="field">
             <label htmlFor="product">Product profile</label>
             <select id="product" className="input" value={product} onChange={(e) => setProduct(e.target.value)}>
@@ -146,7 +172,7 @@ export default function Inspect({ products }: { products: string[] }) {
             <h3>Evidence</h3>
             <div className="images">
               <figure>{resPreview && <img src={resPreview} alt="Uploaded board" />}<figcaption>Uploaded image</figcaption></figure>
-              <figure><img src={`data:image/png;base64,${res.heatmap}`} alt="Approximate heatmap" /><figcaption>Approximate heatmap (Grad-CAM × score)</figcaption></figure>
+              <figure><img src={`data:image/png;base64,${res.heatmap}`} alt="Approximate heatmap" /><figcaption>{res.model_version === "svm_v1" ? "No heatmap for this model" : "Approximate heatmap (Grad-CAM × score)"}</figcaption></figure>
             </div>
             <p className="small muted">{res.heatmap_note}</p>
 
@@ -155,7 +181,7 @@ export default function Inspect({ products }: { products: string[] }) {
               <dt>Image ID</dt><dd className="mono" data-testid="image-id">{res.image_id}</dd>
               <dt>Model</dt><dd>{res.model_version} · product {res.product}</dd>
               <dt>Raw score</dt><dd>{res.raw_score.toFixed(4)} (threshold {res.threshold.raw_threshold.toFixed(3)}, temperature {res.threshold.temperature.toFixed(3)})</dd>
-              <dt>REFER band</dt><dd>{res.threshold.t_low.toFixed(4)} – {res.threshold.t_high.toFixed(4)} (calibrated)</dd>
+              <dt>REFER band</dt><dd>{res.threshold.t_low === res.threshold.t_high ? "none: this model gives PASS / FAIL only" : `${res.threshold.t_low.toFixed(4)} – ${res.threshold.t_high.toFixed(4)} (calibrated)`}</dd>
               <dt>Processing time</dt><dd>{res.latency_ms.toFixed(0)} ms</dd>
             </dl>
 

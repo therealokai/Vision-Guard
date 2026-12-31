@@ -1,18 +1,20 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type Health } from "./api";
-import { Activity, Drop, Info, List, Menu, Moon, Scan, Shield, Sun } from "./components/Icons";
+import { Activity, Cpu, Drop, Info, List, Menu, Moon, Scan, Shield, Sun } from "./components/Icons";
 import { ToastProvider } from "./components/ui";
 import About from "./pages/About";
 import History from "./pages/History";
 import Inspect from "./pages/Inspect";
+import Models from "./pages/Models";
 import Monitoring from "./pages/Monitoring";
 import { COURSE, TEAM } from "./team";
 
-type Page = "inspect" | "history" | "monitoring" | "about";
+type Page = "inspect" | "models" | "history" | "monitoring" | "about";
 type Theme = "blue" | "dark" | "light";
 
 const PAGES: { id: Page; label: string; title: string; icon: ReactNode }[] = [
   { id: "inspect", label: "Inspect", title: "Inspect a board", icon: <Scan /> },
+  { id: "models", label: "Models", title: "Compare models", icon: <Cpu /> },
   { id: "history", label: "History", title: "Inspection history", icon: <List /> },
   { id: "monitoring", label: "Monitoring", title: "Monitoring", icon: <Activity /> },
   { id: "about", label: "About & team", title: "About VisionGuard", icon: <Info /> },
@@ -105,6 +107,7 @@ export default function App() {
               </div>
             )}
             {page === "inspect" && <Inspect products={health?.products ?? ["pcb1"]} />}
+            {page === "models" && <Models />}
             {page === "history" && <History />}
             {page === "monitoring" && <Monitoring />}
             {page === "about" && <About />}

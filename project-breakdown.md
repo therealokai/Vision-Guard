@@ -466,6 +466,15 @@ A black-box attack doing no better than a white-box one is the expected sign of 
 All checkpoints (about 4.6 GB) are on Hugging Face (`TheRealOKAI/visionguard-models`); `python -m src.hf_models download`
 fetches them.
 
+**Selectable in the product.** Besides robust_v1 (default) and baseline_v1, the five other Phase 1 types are registered
+as `r18_partial_v1`, `r18_frozen_v1`, `r50_frozen_v1`, `scratch_v1` and `svm_v1`. Each uses the same seed rule as
+baseline_v1 (the median validation PR-AUC of its 3 seeds, decided on validation only), its own validation threshold, and
+no REFER band. `python -m src.model_zoo` registers them and writes `models/registry/compare.json`, which the web UI's
+**Models** page shows. Training FLOPs there are computed, not logged: PyTorch's `FlopCounterMode` counts the per-image
+forward, training forward+backward and PGD input-gradient FLOPs on the real networks, and these are multiplied by each
+run's schedule (steps × batch, PGD steps, per-epoch validation). The SVM's FLOPs count only the kernel evaluations.
+Test numbers on that page are read from the one-time Step 9 results; the test set was not run again.
+
 ---
 
 ## 12. The product
@@ -496,15 +505,16 @@ flowchart LR
 | Heatmap | Grad-CAM × score, labelled "approximate" | Shows where the score came from; it is not a defect mask (the U-Net was not good enough) |
 | Report | Downloadable HTML per inspection | Evidence for a quality record |
 | Monitoring | Counts from reviewer feedback, latency p50/p95, PSI drift of scores against validation | Detects when the production images drift away from the validated setup |
-| User interfaces | **Web UI** (React + TypeScript, served by nginx, default) and the **Streamlit** dashboard (optional); both use the same API | The web UI is the polished product face (themes, team page, decision scale); Streamlit stays as a quick research dashboard |
+| User interfaces | **Web UI** (React + TypeScript, served by nginx, default) and the **Streamlit** dashboard (optional); both use the same API | The web UI is the polished product face (themes, team page, decision scale, model picker, model comparison page); Streamlit stays as a quick research dashboard and always uses the active model |
 | Deployment | Docker images + compose (API + web UI; Streamlit via a profile), CPU, `OMP_NUM_THREADS=8` | Runs anywhere; the thread limit fixed a 3.7 s CPU latency caused by oversubscription |
 
 **Measured latency** (100 real uploads of full-resolution JPEGs): Docker CPU p50 127 ms / p95 209 ms (about 7 images/s);
 local GPU p50 54 ms / p95 61 ms (about 18 images/s).
 
 **Testing.**
-- 18 unit and integration tests (`pytest`). They check, for example, that the API gives the same score as the research
+- 20 unit and integration tests (`pytest`), including one that runs every selectable model through the API. They check, for example, that the API gives the same score as the research
   code, the input validation, reviewer authentication, and the weight-hash check.
+- `scripts/e2e_web.py` does the same for the web UI, and also inspects a defective board with each of the 7 models.
 - `scripts/e2e_dashboard.py` drives a **real Chrome browser** through the whole demo against the Docker build: upload,
   FAIL / PASS / REFER, wrong token refused, feedback, report download, every page. It fails on any server error.
 

@@ -75,3 +75,23 @@ def test_model_info():
     m = client.get("/model").json()
     assert m["version"] == "baseline_v1" and m["products"] == ["pcb1"] and len(m["sha256_model"]) == 64
     assert m["t_low"] <= m["t_high"] and m["raw_threshold"] == api.MODEL.card["threshold"]
+
+
+def test_model_selection():
+    """Every registered model is selectable; the API raw score equals that model's detector on the cached tensor."""
+    from src.service import registry
+    listed = client.get("/models").json()
+    assert listed["active"] == "baseline_v1" and len(listed["models"]) == len(api.VERSIONS) >= 7
+    idx = pd.read_csv(ROOT / "data/index_pcb1.csv")
+    X = np.load(cache_paths("pcb1")[0], mmap_mode="r")
+    img = VAL[VAL.y == 1].image.iloc[0]
+    x = torch.from_numpy(np.array(X[int(np.where(idx.image == img)[0][0])])).permute(2, 0, 1)[None].float() / 255
+    data = open(VISA / img, "rb").read()
+    for m in listed["models"]:
+        r = client.post("/predict", files={"file": ("x.jpg", data, "image/jpeg")}, data={"model_version": m["version"]})
+        assert r.status_code == 200 and r.json()["model_version"] == m["version"]
+        ref = float(registry.load(m["version"]).det.score(x)[0])
+        assert abs(r.json()["raw_score"] - ref) < 1e-4, m["version"]
+        assert client.get("/model", params={"version": m["version"]}).json()["version"] == m["version"]
+    bad = client.post("/predict", files={"file": ("x.jpg", data, "image/jpeg")}, data={"model_version": "../../etc"})
+    assert bad.status_code == 422

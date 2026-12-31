@@ -9,11 +9,15 @@ GET  /history?limit=100      audit log rows (no image data, no file names)
 GET  /report/{image_id}      downloadable HTML inspection report
 GET  /monitoring             feedback-based false accept / reject counts, latency, score drift
 GET  /health                 active model version
+GET  /models                 every registered model + comparison numbers (models/registry/compare.json)
+GET  /model?version=…        facts about one model version (default: the active one)
 """
 import base64
 import datetime as dt
+import functools
 import hashlib
 import html
+import json
 import os
 import sqlite3
 import time
@@ -30,7 +34,28 @@ from src.service import registry
 from src.utils import ROOT, load_config
 
 CFG = load_config(ROOT / "configs/service.yaml")
-MODEL = registry.load(os.environ.get("VG_MODEL_VERSION"))
+MODEL = registry.load(os.environ.get("VG_MODEL_VERSION"))  # active version: default for /predict, drift reference
+VERSIONS = registry.versions()
+COMPARE = json.loads((ROOT / "models/registry/compare.json").read_text())
+NO_HEATMAP_NOTE = "This model (HOG + SVM) has no heatmap: the image is shown without an overlay."
+
+
+def heatmap_note(version):
+    return NO_HEATMAP_NOTE if version == "svm_v1" else HEATMAP_NOTE
+
+
+@functools.lru_cache(maxsize=None)
+def _load(version):
+    return MODEL if version == MODEL.version else registry.load(version)
+
+
+def get_model(version: str | None):
+    """Other versions load on first use (and download from Hugging Face if needed). Only registered names are accepted."""
+    if not version:
+        return MODEL
+    if version not in VERSIONS:
+        raise HTTPException(422, f"unknown model_version '{version}'; available {VERSIONS}")
+    return _load(version)
 DB = ROOT / os.environ.get("VG_DB_PATH", CFG["db_path"])
 TOKENS = dict(reversed(kv.split(":", 1)) for kv in os.environ.get("VG_REVIEWER_TOKENS", "").split(",") if ":" in kv)  # token -> reviewer
 HEATMAP_NOTE = ("Approximate explanation (Grad-CAM scaled by the score): shows which regions raised the defect score. "
@@ -82,6 +107,8 @@ class Feedback(BaseModel):
 
 
 def overlay_png(img384, heat, score):
+    if heat is None:  # model without a heatmap (SVM): the plain image, no colour overlay
+        return cv2.imencode(".png", cv2.cvtColor(img384, cv2.COLOR_RGB2BGR))[1].tobytes()
     h = (np.clip(heat * score, 0, 1) * 255).astype(np.uint8)
     color = cv2.cvtColor(cv2.applyColorMap(h, cv2.COLORMAP_JET), cv2.COLOR_BGR2RGB)
     mix = (0.65 * img384 + 0.35 * color).astype(np.uint8)
@@ -89,18 +116,19 @@ def overlay_png(img384, heat, score):
     return buf.tobytes()
 
 
-def uncertainty_note(p, verdict):
-    lo, hi = MODEL.band
+def uncertainty_note(p, verdict, model):
+    lo, hi = model.band
     if verdict == "REFER":
         return f"Uncertain (calibrated score {p:.3f} inside REFER band [{lo:.3f}, {hi:.3f})): a human must inspect this board."
     dist = min(abs(p - lo), abs(p - hi))
-    return (f"Calibrated defect probability {p:.3f}; {dist:.3f} from the nearest decision boundary. Valid only for "
-            f"{', '.join(MODEL.products)} under the validated camera setup; not robust to physical tampering.")
+    kind = "Calibrated defect probability" if "refer_band" in model.card else "Defect score (not calibrated)"
+    return (f"{kind} {p:.3f}; {dist:.3f} from the nearest decision boundary. Valid only for "
+            f"{', '.join(model.products)} under the validated camera setup; not robust to physical tampering.")
 
 
-def decode_and_validate(data: bytes, content_type: str, product: str) -> np.ndarray:
-    if product not in MODEL.products:
-        raise HTTPException(422, f"unsupported product '{product}'; this model supports {MODEL.products}")
+def decode_and_validate(data: bytes, content_type: str, product: str, model) -> np.ndarray:
+    if product not in model.products:
+        raise HTTPException(422, f"unsupported product '{product}'; this model supports {model.products}")
     if content_type not in CFG["allowed_types"]:
         raise HTTPException(415, f"unsupported file type {content_type}; allowed {CFG['allowed_types']}")
     if len(data) > CFG["max_upload_mb"] * 2**20:
@@ -119,41 +147,51 @@ def health():
     return {"status": "ok", "model_version": MODEL.version, "products": MODEL.products}
 
 
+@app.get("/models")
+def models():
+    """All registered versions with the comparison numbers shown in the web UI."""
+    return {"active": MODEL.version, "note": COMPARE["note"],
+            "models": [m for m in COMPARE["models"] if m["version"] in VERSIONS]}
+
+
 @app.get("/model")
-def model_info():
-    """Public facts about the active model version (for the web UI's About page)."""
-    c = MODEL.card
-    lo, hi = MODEL.band
-    return {"version": MODEL.version, "arch": c.get("arch"), "family": c.get("family"), "seed": c.get("seed"),
-            "products": MODEL.products, "raw_threshold": c["threshold"], "temperature": c.get("temperature", 1.0),
+def model_info(version: str | None = None):
+    """Public facts about one model version (default: the active one)."""
+    m = get_model(version)
+    c = m.card
+    lo, hi = m.band
+    return {"version": m.version, "arch": c.get("arch"), "family": c.get("family"), "seed": c.get("seed"),
+            "products": m.products, "raw_threshold": c["threshold"], "temperature": c.get("temperature", 1.0),
             "t_low": lo, "t_high": hi, "threshold_rule": c.get("threshold_rule"), "refer_rule": c.get("refer_rule"),
             "sha256_model": c.get("sha256_model")}
 
 
 @app.post("/predict", response_model=InspectionResult)
-async def predict(file: UploadFile = File(...), product: str = Form("pcb1"), image_id: str | None = Form(None)):
+async def predict(file: UploadFile = File(...), product: str = Form("pcb1"), image_id: str | None = Form(None),
+                  model_version: str | None = Form(None)):
+    model = get_model(model_version)
     t0 = time.perf_counter()
     data = await file.read()
-    rgb = decode_and_validate(data, file.content_type, product)
-    out = MODEL.infer(rgb)
+    rgb = decode_and_validate(data, file.content_type, product, model)
+    out = model.infer(rgb)
     png = overlay_png(out["input_384"], out["heatmap"], out["score"])
     latency = (time.perf_counter() - t0) * 1000
     image_id = image_id or uuid.uuid4().hex
-    lo, hi = MODEL.band
-    T = MODEL.card.get("temperature", 1.0)
+    lo, hi = model.band
+    T = model.card.get("temperature", 1.0)
     with db() as con:
         try:
             con.execute("INSERT INTO inspections (image_id, image_sha256, product, model_version, raw_threshold, t_low, t_high,"
                         " temperature, score, raw_score, verdict, latency_ms, ts, overlay_png) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (image_id, hashlib.sha256(data).hexdigest(), product, MODEL.version, MODEL.card["threshold"], lo, hi, T,
+                        (image_id, hashlib.sha256(data).hexdigest(), product, model.version, model.card["threshold"], lo, hi, T,
                          out["score"], out["raw_score"], out["verdict"], latency, dt.datetime.now(dt.timezone.utc).isoformat(), png))
         except sqlite3.IntegrityError:
             raise HTTPException(409, f"image_id '{image_id}' already exists")
     return InspectionResult(image_id=image_id, product=product, score=out["score"], raw_score=out["raw_score"],
-                            verdict=out["verdict"], model_version=MODEL.version,
-                            threshold={"t_low": lo, "t_high": hi, "raw_threshold": MODEL.card["threshold"], "temperature": T},
-                            latency_ms=latency, heatmap=base64.b64encode(png).decode(), heatmap_note=HEATMAP_NOTE,
-                            uncertainty_note=uncertainty_note(out["score"], out["verdict"]))
+                            verdict=out["verdict"], model_version=model.version,
+                            threshold={"t_low": lo, "t_high": hi, "raw_threshold": model.card["threshold"], "temperature": T},
+                            latency_ms=latency, heatmap=base64.b64encode(png).decode(), heatmap_note=heatmap_note(model.version),
+                            uncertainty_note=uncertainty_note(out["score"], out["verdict"], model))
 
 
 @app.post("/feedback")
@@ -230,7 +268,7 @@ th{{text-align:left;padding:4px 12px 4px 0;vertical-align:top}} td{{padding:4px 
 <tr><th>Model version</th><td>{e(r['model_version'])}</td></tr><tr><th>Timestamp (UTC)</th><td>{e(r['ts'])}</td></tr>
 <tr><th>Processing time</th><td>{r['latency_ms']:.1f} ms</td></tr>{fbk}</table>
 <h2>Approximate heatmap</h2><img alt="Grad-CAM overlay" src="data:image/png;base64,{base64.b64encode(r['overlay_png']).decode()}">
-<p class="note">{e(HEATMAP_NOTE)}</p>
+<p class="note">{e(heatmap_note(r["model_version"]))}</p>
 <p class="note">Limitations: validated only for {e(', '.join(MODEL.products))} with the VisA camera setup. Robustness to
 digital perturbations is bounded (see model card); no claim of robustness to physical tampering. REFER and FAIL decisions
 should be confirmed by a quality engineer.</p><p><small>{e(ATTRIBUTION)}</small></p></body></html>"""
